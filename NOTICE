@@ -1,0 +1,28 @@
+OSVideoPromo — skill "osvideopromo" per Claude Code
+
+La skill monta e rende i video con os-engine (https://github.com/r-liciotti/os-engine), che la preparazione
+scarica sul computer dell'utente insieme a Chrome e FFmpeg (build LGPL). Le loro licenze sono elencate in
+LICENZE-TERZE-PARTI.md di os-engine. Musica ed effetti sonori non stanno in questo repository: li scarica
+os-engine, con licenza e indirizzo di ogni suono nel suo catalogo.
+
+Questo repository include codice e testi derivati da video-shotcraft
+(https://github.com/Vincentwei1021/video-shotcraft), Copyright 2026 Wei Yihao, distribuito con licenza
+Apache License 2.0.
+
+Copia: 2026-12-04, dalla cartella ~/.claude/skills/video-shotcraft (senza git).
+File modificato più di recente nella cartella copiata: 2026-10-27 (videos/readme-workflow/shot-plan.json).
+Nella cartella c'è anche workbench/.dev.log, del 2026-11-10: non viene copiato (vedi «Non copiati»).
+
+File derivati (da aggiornare a ogni file copiato o adattato: file, origine, cosa è cambiato):
+
+  (nessuno per ora)
+
+Non copiati:
+
+  - workbench/, jianying-export/, publish/
+  - FlatPanel.tsx, helpers/camera.tsx
+  - ogni menzione social, la vetrina e i link github.io dell'autore; nessun riferimento di uso al suo repository
+    o alla sua galleria
+
+Il testo completo della licenza è in LICENSE-video-shotcraft (anche in skill/osvideopromo/LICENSE-video-shotcraft,
+che viaggia con la skill installata).

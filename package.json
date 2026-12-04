@@ -1,0 +1,16 @@
+{
+  "name": "osvideopromo",
+  "private": true,
+  "type": "module",
+  "description": "OSVideoPromo: video promozionali delle app Overside",
+  "scripts": {
+    "test": "node --test \"test/*.test.mjs\""
+  },
+  "devDependencies": {
+    "os-engine": "https://github.com/r-liciotti/os-engine/releases/download/v0.4.1/os-engine-0.4.1.tgz",
+    "puppeteer-core": "26.0.0",
+    "react": "19.2.7",
+    "react-dom": "19.2.7",
+    "typescript": "6.0.3"
+  }
+}
