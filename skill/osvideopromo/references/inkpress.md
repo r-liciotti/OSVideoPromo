@@ -1,12 +1,12 @@
-# Modello Ink Press: promo carta e inchiostro (36 s)
+# Modello Ink Press: promo carta e inchiostro (36,2 s)
 
 Derivato dal template «Ink Press» di video-shotcraft (`TEMPLATE.md` e `THEMES.md`, tradotti e adattati a os-engine;
 vedi `NOTICE`). È un promo completo e già collaudato da usare come modello «quasi identico»: si sostituiscono le
 schermate con quelle dell'app Overside e si adatta inquadratura per inquadratura seguendo questa guida, per avere un
 video della stessa qualità.
 
-- Formato: 1920×1080 a 30 fps, 36 s (`piano.json` «durata»: 36, cioè 1080 fotogrammi). Il template originale dura
-  1085 fotogrammi (36,2 s): con 36 s gli ultimi 5 fotogrammi della pausa finale non si vedono.
+- Formato: 1920×1080 a 30 fps, 1085 fotogrammi (36,2 s) come il template originale: `piano.json` «durataFrame»:
+  1085 (fotogrammi esatti; vale più di «durata» in secondi).
 - Solo effetti sonori, niente musica e niente voce. Il modello **non prevede la voce**: `nuovo-video --modello
   inkpress --voce` rifiuta e propone la creazione autonoma o insieme.
 - Stile: carta e inchiostro ambra (fondo carta `#f2eee6`, testo inchiostro, grandi titoli con grazie, accento ambra).
@@ -19,7 +19,7 @@ video della stessa qualità.
 
 | File | A cosa serve |
 |------|--------------|
-| `piano.json` | durata (36 s) ed `effetti`: i 32 effetti sonori fissati ai fotogrammi (`id`, `frame`, `volume`, `durata` in fotogrammi) |
+| `piano.json` | durata (`durataFrame`: 1085) ed `effetti`: i 32 effetti sonori fissati ai fotogrammi (`id`, `frame`, `volume`, `durata` in fotogrammi) |
 | `src/Video.tsx` | il video intero (`export const Video`): tema e colori (`TEMA`, `COLORI`), poi `aifl/Main.tsx` |
 | `src/aifl/Main.tsx` | la sequenza delle inquadrature (`AIFL_SHOTS`), i testi dei cartelli, le didascalie, i lampi |
 | `src/aifl/live/Scene*.tsx`, `PaperTitleCard.tsx`, `Caption.tsx`, `FlashCut.tsx`, `DigitRoll.tsx` | le scene e i componenti |
@@ -49,7 +49,7 @@ chiusura), una volta completi, restano fermi un secondo intero.
 | 7 | 725–775 | 1,7 s | `PaperTitleCard.tsx` | cartello ③ «Every project, linked to your weekly report.» | paper-title-card |
 | 8 | 775–885 | 3,7 s | `live/SceneWbr.tsx` | il rapporto settimanale «si scrive da solo» + le settimane passate entrano nella colonna | document-typewriter-reveal |
 | 9 | 885–940 | 1,8 s | `PaperTitleCard.tsx` | cartello ④ «The whole team, on the same page.» | paper-title-card |
-| 10 | 940–1080 | 4,7 s | `live/SceneOutroLive.tsx` | sfocatura → foto di gruppo degli elementi → marchio impresso (riser → impatto → sparkle) → pausa | outro-group-photo-launch |
+| 10 | 940–1085 | 4,8 s | `live/SceneOutroLive.tsx` | sfocatura → foto di gruppo degli elementi → marchio impresso (riser → impatto → sparkle) → pausa | outro-group-photo-launch |
 
 Le schede di movimento citate stanno nel catalogo di os-engine (`node_modules/os-engine/catalogo/`).
 
@@ -107,7 +107,7 @@ Livelli sovrapposti, tutti dichiarati in `Main.tsx`:
    rivista dei fotogrammi.
 6. **Cambiare la durata**: aggiungendo o togliendo inquadrature si spostano tutti i `from` di `AIFL_SHOTS` (è
    l'unica fonte dei tempi) e insieme i fotogrammi assoluti di `CAPTIONS`, dei lampi e degli `effetti` del piano,
-   poi si aggiorna `durata` in `piano.json`. Meglio fissare prima la nuova sequenza e solo dopo gli effetti (ogni
+   poi si aggiorna `durataFrame` in `piano.json` (somma delle durate di `AIFL_SHOTS`, cioè `AIFL_TOTAL`). Meglio fissare prima la nuova sequenza e solo dopo gli effetti (ogni
    spostamento dell'immagine sposta tutta la tabella degli effetti).
 
 ## 5. Qualità (requisiti per un video «quasi identico»)

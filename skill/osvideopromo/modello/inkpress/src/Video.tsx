@@ -1,5 +1,5 @@
-// Modello Ink Press: il video intero (1920×1080, 30 fps, 36 s; durata in piano.json). Derivato dal template di
-// video-shotcraft (vedi NOTICE): qui c'è quello che nel template facevano Root.tsx e themes/ThemedFilm.tsx.
+// Modello Ink Press: il video intero (1920×1080, 30 fps, 1085 fotogrammi: «durataFrame» in piano.json).
+// Derivato dal template di video-shotcraft (vedi NOTICE): qui c'è quello che nel template facevano Root.tsx e themes/ThemedFilm.tsx.
 // Gli effetti sonori non stanno qui ma in piano.json: render.mjs li premixa nella traccia del video.
 //
 // TEMA: lo stile predefinito è 'ink-press' (carta e inchiostro, schermate originali). Gli altri temi sono in

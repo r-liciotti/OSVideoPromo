@@ -13,8 +13,7 @@ import { Caption } from './Caption';
 
 // ~36,2 s a 30 fps: sala di lettura mattutina su carta e inchiostro (10 inquadrature). I due momenti del
 // marchio (apertura e chiusura) restano fermi un secondo intero una volta completi.
-// In OSVideoPromo il video dura 36 s (piano.json «durata»: 1080 fotogrammi): gli ultimi 5 fotogrammi
-// della pausa finale non si vedono.
+// La durata del video sta in piano.json: «durataFrame»: 1085, uguale ad AIFL_TOTAL.
 export const AIFL_SHOTS = {
   morning: { from: 0, duration: 220 },  // 0–7,3 s  marchio ~46f + 30f di pausa + 138f in macro
   card1: { from: 220, duration: 55 },   // 7,3–9,2 s "All your team's research, one place to go."

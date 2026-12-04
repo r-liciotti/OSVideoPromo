@@ -3,7 +3,7 @@
   "modello": "inkpress",
   "voce": false,
   "scene": [],
-  "durata": 36,
+  "durataFrame": 1085,
   "effetti": [
     { "id": "sfx/transition/transition-soft", "frame": 12, "volume": 0.4, "durata": 90 },
     { "id": "sfx/transition/whoosh-fast", "frame": 78, "volume": 0.45, "durata": 90 },

@@ -3,7 +3,7 @@
 // - gli effetti del piano esistono (catalogo di os-engine o suoni-extra.json);
 // - i fotogrammi 0, 90, 300, 540, 810 e 1050 resi da os-engine somigliano (SSIM ≥ 0,97) a quelli che Remotion
 //   ha reso dal template originale (test/riferimenti/inkpress, fatti una volta sola fuori dal repository);
-// - render.mjs di un video creato con --modello inkpress dà un MP4 di 36 s con l'audio.
+// - render.mjs di un video creato con --modello inkpress dà un MP4 di 1085 fotogrammi (come il template) con l'audio.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -32,7 +32,7 @@ function strumento(nome, ...argomenti) {
 
 // ───────────── il modello ─────────────
 
-test('modello inkpress: Video.tsx, piano.json da 36 s, niente parti di Remotion né del workbench', () => {
+test('modello inkpress: Video.tsx, piano.json da 1085 fotogrammi, niente parti di Remotion né del workbench', () => {
   assert.ok(fs.existsSync(path.join(MODELLO, 'src', 'Video.tsx')));
   for (const f of ['package.json', 'remotion.config.ts', 'src/workbench.ts', 'src/Root.tsx', 'src/index.ts', 'src/themes/manifest.tsx']) {
     assert.ok(!fs.existsSync(path.join(MODELLO, f)), `non deve esserci ${f}`);
@@ -40,7 +40,9 @@ test('modello inkpress: Video.tsx, piano.json da 36 s, niente parti di Remotion 
   const piano = leggiJson(path.join(MODELLO, 'piano.json'));
   assert.equal(piano.modello, 'inkpress');
   assert.equal(piano.voce, false);
-  assert.equal(piano.durata, 36);
+  assert.equal(piano.durataFrame, 1085);
+  const main = fs.readFileSync(path.join(MODELLO, 'src', 'aifl', 'Main.tsx'), 'utf8');
+  assert.match(main, /export const AIFL_TOTAL = 1085;/);
   assert.ok(!fs.existsSync(path.join(MODELLO, 'public', 'audio')), 'gli audio non si copiano: li scarica os-engine');
   const sorgenti = file(path.join(MODELLO, 'src')).filter((f) => /\.tsx?$/.test(f));
   for (const f of sorgenti) {
@@ -66,7 +68,7 @@ test('modello inkpress: ogni effetto del piano è nel catalogo di os-engine o in
   assert.ok(piano.effetti.length >= 30, `effetti: ${piano.effetti.length}`);
   for (const e of piano.effetti) {
     assert.ok(effetti.has(e.id), `effetto sconosciuto: ${e.id}`);
-    assert.ok(Number.isInteger(e.frame) && e.frame >= 0 && e.frame < 36 * FPS, `${e.id}: frame ${e.frame}`);
+    assert.ok(Number.isInteger(e.frame) && e.frame >= 0 && e.frame < 1085, `${e.id}: frame ${e.frame}`);
     assert.ok(e.volume > 0 && e.volume <= 1, `${e.id}: volume ${e.volume}`);
   }
 });
@@ -89,17 +91,19 @@ test('inkpress: fotogrammi 0, 90, 300, 540, 810, 1050 con SSIM ≥ 0,97 rispetto
 
 // ───────────── render del video intero ─────────────
 
-test('inkpress: render.mjs di un video --modello inkpress dà un MP4 di 36 s (±1 fotogramma) con l\'audio', { timeout: 1_200_000 }, () => {
+test('inkpress: render.mjs di un video --modello inkpress dà un MP4 di 1085 fotogrammi esatti con l\'audio', { timeout: 1_200_000 }, () => {
   const r0 = strumento('nuovo-video', 'ink-render', '--modello', 'inkpress');
   assert.equal(r0.status, 0, r0.testo);
   const r = strumento('render', 'ink-render', '--bozza');
   assert.equal(r.status, 0, r.testo);
   const video = path.join(CARTELLA, 'video', 'ink-render', 'out', 'ink-render-bozza.mp4');
   assert.ok(fs.existsSync(video), r.testo);
-  const p = spawnSync(percorsoFfprobe(), ['-v', 'error', '-show_entries', 'format=duration:stream=codec_type', '-of', 'json', video], { encoding: 'utf8' });
+  const p = spawnSync(percorsoFfprobe(), ['-v', 'error', '-count_frames', '-show_entries', 'format=duration:stream=codec_type,nb_read_frames', '-of', 'json', video], { encoding: 'utf8' });
   const dati = JSON.parse(p.stdout);
+  const immagine = dati.streams.find((s) => s.codec_type === 'video');
+  assert.equal(Number(immagine.nb_read_frames), 1085, `fotogrammi ${immagine.nb_read_frames}`);
   const durata = Number(dati.format.duration);
-  assert.ok(Math.abs(durata - 36) <= 1 / FPS + 1e-3, `durata ${durata} s`);
+  assert.ok(Math.abs(durata - 1085 / FPS) <= 1 / FPS + 1e-3, `durata ${durata} s`);
   assert.ok(dati.streams.some((s) => s.codec_type === 'audio'), 'manca la traccia audio');
   // l'audio non è silenzio: gli effetti ci sono (il silenzio digitale dà -91 dB)
   const v = spawnSync(percorsoFfmpeg(), ['-hide_banner', '-i', video, '-map', '0:a', '-af', 'volumedetect', '-f', 'null', '-'], { encoding: 'utf8' });

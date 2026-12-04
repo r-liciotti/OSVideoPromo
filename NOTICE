@@ -48,7 +48,7 @@ File derivati (da aggiornare a ogni file copiato o adattato: file, origine, cosa
     src/themes/palette-assets.ts   dagli stessi file   solo commenti tradotti (tolti i riferimenti al workbench)
   - src/aifl/live-layout.json, src/themes/palettes.json, src/themes/palette-assets.json   identici
   - public/textures/live/*.png                         identici (schermate di un prodotto fittizio)
-  - piano.json                 nuovo: durata 36 s e i 32 effetti del template (stessi fotogrammi e volumi; «durata»
+  - piano.json                 nuovo: durataFrame 1085 (come AIFL_TOTAL) e i 32 effetti del template (stessi fotogrammi e volumi; «durata»
                                in fotogrammi come sfxDuration: tastiera 24/44, gli altri 90)
   - skill/osvideopromo/references/inkpress.md   da template/TEMPLATE.md e template/THEMES.md, tradotti e adattati
                                (strumenti di OSVideoPromo al posto di npx remotion, niente workbench né editor dei temi)

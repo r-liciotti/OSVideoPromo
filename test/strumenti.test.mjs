@@ -204,6 +204,20 @@ test('render: senza durata nel piano né timeline.json si ferma con un errore ch
   assert.match(r.stderr, /^ERRORE: .*durata/m);
 });
 
+test('durataVideo: «durataFrame» del piano vale più di «durata»; un valore non valido ferma con «ERRORE:»', async () => {
+  const { durataVideo } = await import(pathToFileURL(path.join(CARTELLA, 'strumenti', '_comune.mjs')).href);
+  const dir = videoDiProva('durata-frame', 3);
+  assert.equal(durataVideo(dir), 90);
+  scriviJson(path.join(dir, 'piano.json'), { ...leggiJson(path.join(dir, 'piano.json')), durataFrame: 1085 });
+  assert.equal(durataVideo(dir), 1085);
+  for (const errato of [0, 12.5, '90']) {
+    scriviJson(path.join(dir, 'piano.json'), { ...leggiJson(path.join(dir, 'piano.json')), durataFrame: errato });
+    const r = strumento('fotogrammi', 'durata-frame', '--frame', '0');
+    assert.notEqual(r.status, 0, `durataFrame ${JSON.stringify(errato)}`);
+    assert.match(r.stderr, /^ERRORE: .*durataFrame/m);
+  }
+});
+
 // ───────────── fotogrammi ─────────────
 
 test('fotogrammi: fogli di controllo e, con --singoli, i fotogrammi scelti', RENDER, () => {

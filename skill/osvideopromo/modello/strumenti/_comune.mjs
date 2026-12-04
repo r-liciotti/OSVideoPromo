@@ -59,7 +59,8 @@ export const durataAudio = (file) => {
 // La traccia audio del video (suoni.mjs la scrive, la composizione la suona): percorso dentro public/.
 export const TRACCIA = 'audio/traccia.wav';
 
-// Durata del video in fotogrammi: timeline.json (video con voce: totale) oppure piano.json «durata» (secondi).
+// Durata del video in fotogrammi: timeline.json (video con voce: totale), altrimenti piano.json «durataFrame»
+// (fotogrammi esatti), altrimenti piano.json «durata» (secondi).
 export function durataVideo(dir) {
   const fileTimeline = path.join(dir, 'timeline.json');
   if (fs.existsSync(fileTimeline)) {
@@ -67,7 +68,14 @@ export function durataVideo(dir) {
     if (!Number.isInteger(totale) || totale <= 0) esci('timeline.json: «totale» deve essere un numero intero di fotogrammi maggiore di zero');
     return totale;
   }
-  const { durata } = leggiJson(path.join(dir, 'piano.json'));
+  const { durata, durataFrame } = leggiJson(path.join(dir, 'piano.json'));
+  // «durataFrame» (fotogrammi esatti, per esempio i 1085 del modello Ink Press) vale più di «durata» (secondi)
+  if (durataFrame !== undefined) {
+    if (!Number.isInteger(durataFrame) || durataFrame < 1) {
+      esci(`piano.json: «durataFrame» deve essere un numero intero di fotogrammi da 1 in su (trovato ${JSON.stringify(durataFrame)})`);
+    }
+    return durataFrame;
+  }
   if (typeof durata !== 'number' || !(durata > 0)) {
     esci('manca la durata del video: scrivi «durata» (in secondi) in piano.json, oppure monta la voce (timeline.json)');
   }
