@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
-import { ffmpeg, percorsoFfprobe } from 'os-engine/ffmpeg';
+import { ffmpeg, percorsoFfmpeg, percorsoFfprobe } from 'os-engine/ffmpeg';
 import { cartellaDiLavoro } from './area.mjs';
 import { VIDEO_PROVA } from '../skill/osvideopromo/prepara.mjs';
 
@@ -28,6 +28,15 @@ function sonda(file) {
   const r = spawnSync(percorsoFfprobe(), ['-v', 'error', '-show_entries', 'format=duration:stream=codec_type,width,height', '-of', 'json', file], { encoding: 'utf8' });
   const dati = JSON.parse(r.stdout);
   return { durata: Number(dati.format.duration), flussi: dati.streams };
+}
+
+// Livello medio (dB) dell'audio di un file, con volumedetect dell'FFmpeg del motore (scrive su stderr).
+// Il silenzio digitale dà -91 dB.
+function livelloAudio(file) {
+  const r = spawnSync(percorsoFfmpeg(), ['-hide_banner', '-i', file, '-map', '0:a', '-af', 'volumedetect', '-f', 'null', '-'], { encoding: 'utf8' });
+  const media = Number(r.stderr.match(/mean_volume: (-?[\d.]+) dB/)?.[1]);
+  assert.ok(Number.isFinite(media), `volumedetect non leggibile:\n${r.stderr.slice(-500)}`);
+  return media;
 }
 
 // Video breve da usare nei render: creato con nuovo-video, con il componente del video di prova e la durata data.
@@ -172,6 +181,11 @@ test('render: con la musica escono anche la versione senza musica, entrambe con 
   }
   // la seconda versione cambia solo l'audio: i pezzi sono quelli della prima
   assert.match(r.stdout, /senza-musica\.mp4.*pezzi riusati (\d+)\/\1/);
+  // la musica (seno a 220 Hz) c'è solo nel video con la musica; quello senza musica è muto (piano senza voce né effetti)
+  const conM = livelloAudio(path.join(dir, 'out', 'con-musica-bozza.mp4'));
+  const senzaM = livelloAudio(path.join(dir, 'out', 'con-musica-bozza-senza-musica.mp4'));
+  assert.ok(conM > -40, `video con la musica: livello medio ${conM} dB`);
+  assert.ok(senzaM < -70, `video senza musica: livello medio ${senzaM} dB`);
 });
 
 test('render: senza src/Video.tsx si ferma con un errore chiaro', () => {
