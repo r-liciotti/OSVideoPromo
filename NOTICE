@@ -55,6 +55,18 @@ File derivati (da aggiornare a ogni file copiato o adattato: file, origine, cosa
   - test/riferimenti/inkpress/f*.png   non copiati: fotogrammi 0, 90, 300, 540, 810, 1050 resi con Remotion 4.0.484
                                dal template originale (npx remotion still, 2026-12-04, su questo Mac), solo per il test
 
+  Cattura delle schermate:
+
+  - skill/osvideopromo/modello/strumenti/cattura.mjs   da assets/scripts/capture-template.mjs   stessi prodotti e
+                               stesso significato (schermate intere a 2x, ritagli con omitBackground, layout con
+                               pageW/pageH/boxes/cutouts, -after e -empty); commenti e messaggi tradotti in italiano;
+                               la CONFIG si legge da video/<nome>/cattura.json invece che dal codice (interact è il
+                               testo di una funzione); puppeteer-core con chrome-headless-shell di os-engine invece di
+                               puppeteer; in più modo online (login dell'utente in Chrome con finestra, profilo
+                               dedicato, «Accesso scaduto»), sostituzioni dei testi prima dello scatto, rapporto dei
+                               dati personali rimasti, scatti salvati solo se tutte le pagine riescono
+  - skill/osvideopromo/references/cattura.md   nuovo (prende le regole sui dati inventati dai commenti dello script)
+
   Effetti sonori del modello: i file di template/public/audio non sono copiati. Tutti e 11 sono stati ritrovati su
   Mixkit (Mixkit Sound Effects Free License) con lo SHA-256 dell'anteprima identico byte per byte: 6 sono nel
   catalogo di os-engine, 5 (keyboard, pop, riser-cine, sparkle, whoosh-big) in modello/suoni-extra.json con indirizzo
