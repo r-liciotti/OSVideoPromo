@@ -15,12 +15,28 @@ Nella cartella c'è anche workbench/.dev.log, del 2026-11-10: non viene copiato 
 
 File derivati (da aggiornare a ogni file copiato o adattato: file, origine, cosa è cambiato):
 
-  (nessuno per ora)
+  Tutti in skill/osvideopromo/modello/src/lib/ (origine: assets/lib/ della cartella copiata). Cambi comuni a tutti:
+  commenti tradotti in italiano, intestazioni «origin:» sostituite da «Derivato da video-shotcraft (vedi NOTICE)»;
+  nessun cambio al codice. Gli import da 'remotion' restano tali: os-engine li reindirizza al suo sottoinsieme
+  (tutto ciò che questi file usano è nell'elenco «API di Remotion disponibile» del suo LEGGIMI: nessun adattamento).
+
+  - PageCam.tsx          da PageCam.tsx          solo commenti tradotti
+  - ClipCard.tsx         da ClipCard.tsx         solo commenti tradotti (tolto il riferimento alla versione di Remotion)
+  - DigitRoll.tsx        da DigitRoll.tsx        solo commenti tradotti
+  - FlashCut.tsx         da FlashCut.tsx         solo commenti tradotti
+  - Caption.tsx          da Caption.tsx          solo commenti tradotti (tolti i riferimenti ai criteri estetici di Q11)
+  - VerticalTicker.tsx   da VerticalTicker.tsx   solo commenti tradotti; non importa three, quindi si copia
+  - helpers/rand.ts      da helpers/rand.ts      solo commenti tradotti
+  - helpers/shake.ts     da helpers/shake.ts     solo commenti tradotti
+  - helpers/motion.ts    da helpers/motion.ts    solo commenti tradotti
+  - test/lib.test.mjs    da helpers/__tests__/helpers.test.ts   portato da vitest a node:test, stessi numeri
+                         (non si portano test di camera, perché camera.tsx non è copiato)
 
 Non copiati:
 
   - workbench/, jianying-export/, publish/
-  - FlatPanel.tsx, helpers/camera.tsx
+  - FlatPanel.tsx, helpers/camera.tsx (richiedono three e @react-three: os-engine non li supporta); nessun file
+    copiato li richiama
   - ogni menzione social, la vetrina e i link github.io dell'autore; nessun riferimento di uso al suo repository
     o alla sua galleria
 
