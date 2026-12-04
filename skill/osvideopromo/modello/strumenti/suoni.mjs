@@ -66,7 +66,8 @@ function volumeMusica(volume, tratti) {
 // Mescola e scrive <cartella>/public/audio/traccia.wav (48 kHz stereo). → percorso del file.
 //   cartella: cartella del video; voce: file della voce (assoluto o relativo al video), facoltativo;
 //   musica: id di un brano, file (relativo al video) o { id | file, volume? }, facoltativa;
-//   effetti: [{ id, frame (fotogramma del video, 30 fps), volume? (0–1, predefinito 1) }];
+//   effetti: [{ id, frame (fotogramma del video, 30 fps), volume? (0–1, predefinito 1), durata? (fotogrammi: l'effetto
+//            si taglia lì; senza, suona per intero) }];
 //   durata: secondi della traccia (di norma quella del video); senza, la più lunga tra voce, musica ed effetti;
 //   strumenti: cartella degli strumenti di os-engine da cui leggere i suoni (predefinita quella del motore).
 export async function montaTraccia({ cartella, voce, musica, effetti = [], durata, strumenti } = {}) {
@@ -98,9 +99,11 @@ export async function montaTraccia({ cartella, voce, musica, effetti = [], durat
   for (const e of effetti) {
     if (!e?.id) throw new Error('effetto senza id');
     if (!Number.isInteger(e.frame) || e.frame < 0) throw new Error(`effetto ${e.id}: frame ${e.frame} non valido (numero intero da 0)`);
+    if (e.durata !== undefined && !(Number.isInteger(e.durata) && e.durata > 0)) throw new Error(`effetto ${e.id}: durata ${e.durata} non valida (fotogrammi, numero intero da 1)`);
     const file = await fileSuono(e.id, 'effetto', strumenti);
-    suoni.push({ file, inizio: e.frame / FPS, volume: e.volume ?? VOLUMI.effetto });
-    lunghezze.push(e.frame / FPS + durataAudio(file));
+    const taglio = e.durata === undefined ? null : e.durata / FPS;
+    suoni.push({ file, inizio: e.frame / FPS, volume: e.volume ?? VOLUMI.effetto, taglio });
+    lunghezze.push(e.frame / FPS + Math.min(durataAudio(file), taglio ?? Infinity));
   }
 
   const totale = sec(durata ?? Math.max(0, ...lunghezze));
@@ -131,7 +134,8 @@ export async function montaTraccia({ cartella, voce, musica, effetti = [], durat
 
   suoni.forEach((s, k) => {
     ingressi.push('-i', s.file);
-    filtri.push(`[${n}:a]${stereo},volume=${s.volume},adelay=${Math.round(s.inizio * 1000)}:all=1[e${k}]`);
+    const taglio = s.taglio === null ? '' : `,atrim=end=${sec(s.taglio)}`;
+    filtri.push(`[${n}:a]${stereo}${taglio},volume=${s.volume},adelay=${Math.round(s.inizio * 1000)}:all=1[e${k}]`);
     tracce.push(`[e${k}]`);
     n++;
   });

@@ -5,7 +5,7 @@
 // Uscite in video/<nome>/out/: <nome>.mp4 (in bozza <nome>-bozza.mp4) e, se il piano ha la musica, sempre anche
 // <nome>[-bozza]-senza-musica.mp4. --senza-musica: solo la versione senza musica.
 // Prima di ogni render rifà la traccia audio (suoni.mjs) da piano.json: musica ({ id } o { file }), effetti
-// ([{ id, frame, volume? }]) e voce (audio/voce.wav, se c'è).
+// ([{ id, frame, volume?, durata? }]) e voce (audio/voce.wav, se c'è).
 // Il video si rende a pezzi con una cache in out/<nome>[-bozza].pezzi (vedi pezzi.mjs): un pezzo con la stessa
 // impronta non si rifà. --senza-cache rende tutto da capo, senza cache.
 // In errore: una riga «ERRORE: …» e codice 1.

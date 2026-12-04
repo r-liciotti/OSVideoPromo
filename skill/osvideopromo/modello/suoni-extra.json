@@ -1,1 +1,52 @@
-[]
+[
+  {
+    "id": "sfx/text/keyboard-typing",
+    "tipo": "effetto",
+    "categoria": "text",
+    "titolo": "Typing on a laptop keyboard",
+    "url": "https://assets.mixkit.co/active_storage/sfx/2531/2531-preview.mp3",
+    "licenza": "Mixkit Sound Effects Free License",
+    "sha256": "152f78c3bff50cf018654a66e5de0260bdbad45d87af6051725fa479c517bdf9",
+    "durata": 19.633
+  },
+  {
+    "id": "sfx/ui/pop-long",
+    "tipo": "effetto",
+    "categoria": "ui",
+    "titolo": "Long pop",
+    "url": "https://assets.mixkit.co/active_storage/sfx/2358/2358-preview.mp3",
+    "licenza": "Mixkit Sound Effects Free License",
+    "sha256": "14aad47518786ea2556b45f050fed2a301d521ff9dedd46b73701b3cc3d54a2e",
+    "durata": 0.479
+  },
+  {
+    "id": "sfx/riser/riser-cine",
+    "tipo": "effetto",
+    "categoria": "riser",
+    "titolo": "Cinematic laser gun thunder",
+    "url": "https://assets.mixkit.co/active_storage/sfx/1287/1287-preview.mp3",
+    "licenza": "Mixkit Sound Effects Free License",
+    "sha256": "385340df21a87da878c23fa6ba1fdbe4059a4fd15d160bd45d20c9ecf7faecfc",
+    "durata": 4.809
+  },
+  {
+    "id": "sfx/light/sparkle-fairy",
+    "tipo": "effetto",
+    "categoria": "light",
+    "titolo": "Fairy sparkle whoosh",
+    "url": "https://assets.mixkit.co/active_storage/sfx/869/869-preview.mp3",
+    "licenza": "Mixkit Sound Effects Free License",
+    "sha256": "c4ee1a64554bd413082173cd2045aacd5a65189a43c9d8f309530744e86098ad",
+    "durata": 4.549
+  },
+  {
+    "id": "sfx/transition/whoosh-big",
+    "tipo": "effetto",
+    "categoria": "transition",
+    "titolo": "Air woosh",
+    "url": "https://assets.mixkit.co/active_storage/sfx/1489/1489-preview.mp3",
+    "licenza": "Mixkit Sound Effects Free License",
+    "sha256": "8af9843a636d3b4961f0c8b3545a21e674bd43d59f97d5c38d3f9a3f04674fd2",
+    "durata": 2.321
+  }
+]

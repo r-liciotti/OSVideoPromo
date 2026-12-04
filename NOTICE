@@ -32,11 +32,43 @@ File derivati (da aggiornare a ogni file copiato o adattato: file, origine, cosa
   - test/lib.test.mjs    da helpers/__tests__/helpers.test.ts   portato da vitest a node:test, stessi numeri
                          (non si portano test di camera, perché camera.tsx non è copiato)
 
+  Modello Ink Press, in skill/osvideopromo/modello/inkpress/ (origine: template/ della cartella copiata; tutti i
+  file di template/ hanno data 2026-10-27). Cambi comuni ai file .ts/.tsx: commenti tradotti in italiano, riga
+  iniziale «Derivato da video-shotcraft (vedi NOTICE)». Gli import da 'remotion' restano tali (usano solo l'API
+  disponibile in os-engine). I testi a schermo restano quelli del template (prodotto fittizio «AI Foundation Lab»,
+  nessun marchio dell'autore).
+
+  - src/Video.tsx              da src/Root.tsx e src/themes/ThemedFilm.tsx   riscritto: un solo componente Video
+                               (composizione «Video» degli strumenti), tema in costanti (TEMA, COLORI) invece che
+                               nelle props della composizione «AiflPromo»
+  - src/aifl/Main.tsx          da src/aifl/Main.tsx    tolti gli effetti sonori (tabella SFX, sfxDuration e <Audio
+                               volume>): stanno in piano.json «effetti» e li premixa render.mjs; tolti i riferimenti
+                               al workbench
+  - src/aifl/live/*.tsx, src/aifl/{Caption,DigitRoll,FlashCut,PaperTitleCard}.tsx, src/themes/visual-theme.tsx,
+    src/themes/palette-assets.ts   dagli stessi file   solo commenti tradotti (tolti i riferimenti al workbench)
+  - src/aifl/live-layout.json, src/themes/palettes.json, src/themes/palette-assets.json   identici
+  - public/textures/live/*.png                         identici (schermate di un prodotto fittizio)
+  - piano.json                 nuovo: durata 36 s e i 32 effetti del template (stessi fotogrammi e volumi; «durata»
+                               in fotogrammi come sfxDuration: tastiera 24/44, gli altri 90)
+  - skill/osvideopromo/references/inkpress.md   da template/TEMPLATE.md e template/THEMES.md, tradotti e adattati
+                               (strumenti di OSVideoPromo al posto di npx remotion, niente workbench né editor dei temi)
+  - test/riferimenti/inkpress/f*.png   non copiati: fotogrammi 0, 90, 300, 540, 810, 1050 resi con Remotion 4.0.484
+                               dal template originale (npx remotion still, 2026-12-04, su questo Mac), solo per il test
+
+  Effetti sonori del modello: i file di template/public/audio non sono copiati. Tutti e 11 sono stati ritrovati su
+  Mixkit (Mixkit Sound Effects Free License) con lo SHA-256 dell'anteprima identico byte per byte: 6 sono nel
+  catalogo di os-engine, 5 (keyboard, pop, riser-cine, sparkle, whoosh-big) in modello/suoni-extra.json con indirizzo
+  e SHA-256, scaricati al primo uso. Nessuna sostituzione. Elenco completo in references/inkpress.md, §7.
+
 Non copiati:
 
   - workbench/, jianying-export/, publish/
   - FlatPanel.tsx, helpers/camera.tsx (richiedono three e @react-three: os-engine non li supporta); nessun file
     copiato li richiama
+  - da template/: package.json, package-lock.json, remotion.config.ts, tsconfig.json, .gitignore, src/index.ts,
+    src/workbench.ts, src/themes/manifest.tsx (servivano a Remotion e al workbench), public/audio/ (vedi sopra),
+    scripts/build-palette-assets.cjs e themes/ui.cjs (rigenerano palette-assets.json e richiedono Playwright: il
+    file compilato resta com'è)
   - ogni menzione social, la vetrina e i link github.io dell'autore; nessun riferimento di uso al suo repository
     o alla sua galleria
 

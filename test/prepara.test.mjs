@@ -164,7 +164,7 @@ test('leggiStato: cartella senza stato', () => {
 
 // ───────────── modello ─────────────
 test('installaModello: sostituisce le parti gestite, non tocca video/, .osvideopromo/ e node_modules/', () => {
-  assert.deepEqual(PARTI_GESTITE, ['src', 'strumenti', 'tsconfig.json', 'prova', 'suoni-extra.json']);
+  assert.deepEqual(PARTI_GESTITE, ['src', 'strumenti', 'tsconfig.json', 'prova', 'suoni-extra.json', 'inkpress']);
   const dirSkill = path.join(tempDir('skill finta '), 'skill');
   fs.copyFileSync(path.join(SKILL, 'skill.json'), (fs.mkdirSync(dirSkill, { recursive: true }), path.join(dirSkill, 'skill.json')));
   scriviFile(path.join(dirSkill, 'modello/src/index.ts'), 'nuovo');
@@ -172,6 +172,7 @@ test('installaModello: sostituisce le parti gestite, non tocca video/, .osvideop
   scriviFile(path.join(dirSkill, 'modello/tsconfig.json'), '{}');
   scriviFile(path.join(dirSkill, 'modello/prova/piano.json'), '{}');
   scriviFile(path.join(dirSkill, 'modello/suoni-extra.json'), '[]');
+  scriviFile(path.join(dirSkill, 'modello/inkpress/piano.json'), '{}');
   for (const nome of ['lavoro ', 'Video promo à ']) {
     const cartella = path.join(tempDir(nome), 'Video promo à');
     scriviFile(path.join(cartella, 'video/x/piano.json'), '{"titolo":"mio"}');
@@ -181,7 +182,7 @@ test('installaModello: sostituisce le parti gestite, non tocca video/, .osvideop
     installaModello(cartella, dirSkill);
     assert.equal(fs.readFileSync(path.join(cartella, 'video/x/piano.json'), 'utf8'), '{"titolo":"mio"}');
     assert.ok(!fs.existsSync(path.join(cartella, 'src/vecchio.ts')));
-    for (const f of ['src/index.ts', 'strumenti/render.mjs', 'tsconfig.json', 'prova/piano.json', 'suoni-extra.json']) {
+    for (const f of ['src/index.ts', 'strumenti/render.mjs', 'tsconfig.json', 'prova/piano.json', 'suoni-extra.json', 'inkpress/piano.json']) {
       assert.ok(fs.existsSync(path.join(cartella, f)), f);
     }
     assert.ok(fs.existsSync(path.join(cartella, 'node_modules/segno.txt')));

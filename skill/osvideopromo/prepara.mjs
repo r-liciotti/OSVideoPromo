@@ -87,10 +87,12 @@ export function passiDaFare(stato, config) {
 }
 
 // ───────────── Modello: le parti gestite dalla skill ─────────────
-// Sostituisce src/, strumenti/, tsconfig.json, prova/ e suoni-extra.json con quelli della skill e scrive package.json.
+// Sostituisce src/, strumenti/, tsconfig.json, prova/, suoni-extra.json e inkpress/ con quelli della skill e scrive
+// package.json.
 // Non tocca video/ (i video del cliente), .osvideopromo/ (stato, log, Chrome, uv) né node_modules/.
-// prova/: il video di prova (passo verifica), che non sta in video/. Le parti che il modello non ha non fanno errore.
-export const PARTI_GESTITE = ['src', 'strumenti', 'tsconfig.json', 'prova', 'suoni-extra.json'];
+// prova/: il video di prova (passo verifica), che non sta in video/. inkpress/: il modello Ink Press, che
+// `nuovo-video --modello inkpress` copia in video/<nome>/. Le parti che il modello non ha non fanno errore.
+export const PARTI_GESTITE = ['src', 'strumenti', 'tsconfig.json', 'prova', 'suoni-extra.json', 'inkpress'];
 export function installaModello(cartella, dirSkill) {
   const modello = path.join(dirSkill, 'modello');
   fs.mkdirSync(cartella, { recursive: true });

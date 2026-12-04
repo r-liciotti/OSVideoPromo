@@ -93,6 +93,20 @@ test('montaTraccia: l\'effetto parte al suo fotogramma', async () => {
   });
 });
 
+test('montaTraccia: un effetto con «durata» (fotogrammi) si taglia lì', async () => {
+  const { strumenti, elenco } = suoniFinti();
+  await conElenco(elenco, async () => {
+    // bip di 0,5 s dal frame 30 (1 s), tagliato a 6 fotogrammi (0,2 s): suona fino a 1,2 s, poi silenzio
+    const traccia = await montaTraccia({ cartella: nuovaCartellaVideo('effetto-taglio'), effetti: [{ id: 'sfx/prova/bip', frame: 30, durata: 6 }], durata: 3, strumenti });
+    assert.ok(misura(traccia, { da: 1.0, a: 1.15 }).picco > -30);
+    assert.ok(misura(traccia, { da: 1.25, a: 1.6 }).picco < -60);
+    await assert.rejects(
+      montaTraccia({ cartella: nuovaCartellaVideo('effetto-taglio-errato'), effetti: [{ id: 'sfx/prova/bip', frame: 0, durata: 0 }], durata: 1, strumenti }),
+      /durata 0 non valida/,
+    );
+  });
+});
+
 test('montaTraccia: con la voce la musica scende di almeno 10 dB dove si parla', async () => {
   const dir = nuovaCartellaVideo('voce-musica');
   const audio = path.join(dir, 'audio');
@@ -130,7 +144,7 @@ test('montaTraccia: gli effetti di suoni-extra.json si usano come quelli del cat
   const sha256 = createHash('sha256').update(fs.readFileSync(extra)).digest('hex');
   const fileExtra = path.join(CARTELLA, 'suoni-extra.json');
   const prima = fs.readFileSync(fileExtra, 'utf8');
-  assert.deepEqual(JSON.parse(prima), []);
+  assert.ok(Array.isArray(JSON.parse(prima)));
   fs.writeFileSync(fileExtra, JSON.stringify([{ id: 'extra/pop', tipo: 'effetto', categoria: 'ui', titolo: 'Pop', url: 'https://esempio.it/pop.mp3', licenza: 'prova', sha256, durata: 0.5 }]));
   try {
     await conElenco(elenco, async () => {
