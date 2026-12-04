@@ -49,7 +49,8 @@ export function packageCliente(config) {
 
 // ───────────── Stato della preparazione: <cartella>/.osvideopromo/stato.json ─────────────
 // { versioneSkill, versioneMotore, passi: { <passo>: { ok: true, data, secondi } | { ok: false, data, errore } } }
-// Un passo con `avviso` è riuscito a metà ma non blocca: { ok: true, avviso }.
+// I passi facoltativi, se falliscono, non bloccano: restano da rifare (ok: false, con il loro avviso) e `prepara` li ritenta.
+export const PASSI_FACOLTATIVI = ['chrome-finestra', 'ritmo'];
 export const PASSI = ['modello', 'dipendenze', 'strumenti', 'chrome-finestra', 'ritmo', 'verifica'];
 const cartellaStato = (cartella) => path.join(cartella, '.osvideopromo');
 const fileStato = (cartella) => path.join(cartellaStato(cartella), 'stato.json');
@@ -73,13 +74,16 @@ function scriviStato(cartella, stato) {
 }
 
 // Passi da fare, in ordine. Nuova versione della skill: tutto; nuova versione del motore: dalle dipendenze in poi;
-// altrimenti dal primo passo non riuscito o mancante in poi (ogni passo si appoggia su quelli prima).
+// altrimenti dal primo passo obbligatorio non riuscito o mancante in poi (ogni passo si appoggia su quelli prima),
+// più i passi facoltativi non riusciti.
 export function passiDaFare(stato, config) {
-  let da = PASSI.findIndex((p) => stato.passi?.[p]?.ok !== true);
+  const manca = (p) => stato.passi?.[p]?.ok !== true;
+  let da = PASSI.findIndex((p) => !PASSI_FACOLTATIVI.includes(p) && manca(p));
   if (da < 0) da = PASSI.length;
   if (stato.versioneSkill !== config.versione) da = 0;
   else if (stato.versioneMotore !== config.motore.versione) da = Math.min(da, PASSI.indexOf('dipendenze'));
-  return PASSI.slice(da);
+  // un passo facoltativo fallito si ritenta da solo, senza rifare quelli che lo seguono
+  return PASSI.filter((p, i) => i >= da || (PASSI_FACOLTATIVI.includes(p) && manca(p)));
 }
 
 // ───────────── Modello: le parti gestite dalla skill ─────────────
@@ -398,9 +402,10 @@ export async function prepara({
     }
     const secondi = Math.round((Date.now() - inizio) / 100) / 10;
     const data = new Date().toISOString();
-    stato.passi[passo] = esito.ok
-      ? { ok: true, data, secondi, ...(esito.avviso ? { avviso: esito.avviso } : {}) }
-      : { ok: false, data, errore: esito.motivo };
+    // un passo facoltativo fallito (avviso) resta da rifare: ok false, così il prossimo avvio lo ritenta
+    stato.passi[passo] = esito.avviso
+      ? { ok: false, data, errore: esito.avviso, avviso: esito.avviso }
+      : esito.ok ? { ok: true, data, secondi } : { ok: false, data, errore: esito.motivo };
     scriviStato(cartella, stato);
     if (!esito.ok) {
       stampa('non riuscito\n');
@@ -430,7 +435,11 @@ async function principale(args) {
     const daFare = passiDaFare(leggiStato(cartella), leggiConfigurazione(dirSkill));
     if (!daFare.length) {
       console.log('Pronta.');
-      for (const a of avvisiDelloStato(leggiStato(cartella))) console.log(`Avviso: ${a}.`);
+      return 0;
+    }
+    // solo passi facoltativi da rifare: la cartella funziona comunque
+    if (daFare.every((p) => PASSI_FACOLTATIVI.includes(p))) {
+      console.log(`Pronta. Da completare: ${daFare.map((p) => NOMI[p]).join(', ')}.`);
       return 0;
     }
     console.log(`Da preparare: ${daFare.map((p) => NOMI[p]).join(', ')}.`);

@@ -11,7 +11,7 @@ import { test } from 'node:test';
 import { RADICE_REPO, SKILL, tempDir } from './area.mjs';
 import {
   cartellaLavoroPredefinita, eseguiQuieto, estraiArchivio, installaModello, leggiConfigurazione, leggiStato, npmDi, packageCliente,
-  PARTI_GESTITE, passiDaFare, PASSI, percorsoChromeFinestra, percorsoUv, prepara, scaricaUv, VERSIONE_UV, VIDEO_PROVA,
+  PARTI_GESTITE, PASSI_FACOLTATIVI, passiDaFare, PASSI, percorsoChromeFinestra, percorsoUv, prepara, scaricaUv, VERSIONE_UV, VIDEO_PROVA,
 } from '../skill/osvideopromo/prepara.mjs';
 
 // Esegue fn con le variabili d'ambiente indicate (undefined = tolta), poi le rimette com'erano.
@@ -345,10 +345,6 @@ test('chrome-finestra: se fallisce, pronta resta vera con l\'avviso «Cattura on
   assert.deepEqual(esito.avvisi, ['Cattura online non disponibile']);
   assert.ok(f.chiamate.some((c) => eVerifica(c.argomenti)), 'i passi dopo continuano');
   assert.equal(leggiStato(cartella).passi['verifica'].ok, true);
-  // l'avviso resta con la cartella pronta: un nuovo avvio non rifà niente ma lo ripete
-  const dopo = await preparaCon(cartella, { esegui: tuttoRiesce().esegui });
-  assert.equal(dopo.esito.pronta, true);
-  assert.deepEqual(dopo.esito.avvisi, ['Cattura online non disponibile']);
 });
 
 test('percorsoChromeFinestra: lo stesso eseguibile che calcola @puppeteer/browsers per Chrome for Testing', () => {
@@ -473,6 +469,66 @@ test('estraiArchivio: scompatta un tar.gz con tar, in una cartella con spazi e a
   await estraiArchivio({ archivio, destinazione, log: path.join(base, 'estrai.log') });
   assert.equal(fs.readFileSync(path.join(destinazione, 'uv-x', 'uv'), 'utf8'), 'binario');
   await assert.rejects(estraiArchivio({ archivio: path.join(base, 'non-esiste.tgz'), destinazione, log: path.join(base, 'estrai.log') }), /scompattare/);
+});
+
+// ───────────── passi facoltativi: se falliscono si ritentano ─────────────
+const FACOLTATIVI = {
+  ritmo: { guasto: (c) => eUv(c), avviso: 'Analisi del ritmo non disponibile: si useranno i bpm del catalogo', chiamata: (c) => eUv(c.comando) },
+  'chrome-finestra': { guasto: (c, a) => eChrome(a), avviso: 'Cattura online non disponibile', chiamata: (c) => eChrome(c.argomenti) },
+};
+for (const [passo, { guasto, avviso, chiamata }] of Object.entries(FACOLTATIVI)) {
+  test(`${passo}: fallito al primo avvio (avviso, pronta, verifica fatta), ritentato al secondo e l'avviso sparisce`, async () => {
+    const cartella = cartellaDiLavoro(`${passo} ritenta `);
+    const primo = tuttoRiesce({ aggiungi: (c, a) => (guasto(c, a) ? fallisce('rete assente') : null) });
+    const { esito } = await preparaCon(cartella, { esegui: primo.esegui });
+    assert.equal(esito.pronta, true, esito.motivo);
+    assert.deepEqual(esito.avvisi, [avviso]);
+    assert.ok(primo.chiamate.some((c) => eVerifica(c.argomenti)), 'la verifica gira nello stesso giro');
+    let stato = leggiStato(cartella);
+    assert.equal(stato.passi[passo].ok, false);
+    assert.equal(stato.passi.verifica.ok, true);
+    assert.deepEqual(passiDaFare(stato, leggiConfigurazione(SKILL)), [passo], 'solo il passo facoltativo, senza rifare la verifica');
+    // secondo avvio, ora riesce: il passo si rifà (e solo quello) e l'avviso non c'è più
+    const secondo = tuttoRiesce();
+    const dopo = await preparaCon(cartella, { esegui: secondo.esegui });
+    assert.equal(dopo.esito.pronta, true);
+    assert.deepEqual(dopo.esito.avvisi, []);
+    assert.equal(secondo.chiamate.filter((c) => chiamata(c)).length, 1, 'il passo è stato eseguito di nuovo');
+    assert.ok(!secondo.chiamate.some((c) => eVerifica(c.argomenti)), 'la verifica non si rifà');
+    stato = leggiStato(cartella);
+    assert.equal(stato.passi[passo].ok, true);
+    assert.equal(stato.passi[passo].avviso, undefined);
+    assert.deepEqual(passiDaFare(stato, leggiConfigurazione(SKILL)), []);
+    // se fallisce ancora, l'avviso resta e il passo resta da rifare
+    const cartella2 = cartellaDiLavoro(`${passo} ancora `);
+    await preparaCon(cartella2, { esegui: tuttoRiesce({ aggiungi: (c, a) => (guasto(c, a) ? fallisce('no') : null) }).esegui });
+    const ancora = await preparaCon(cartella2, { esegui: tuttoRiesce({ aggiungi: (c, a) => (guasto(c, a) ? fallisce('no') : null) }).esegui });
+    assert.deepEqual(ancora.esito.avvisi, [avviso]);
+    assert.deepEqual(passiDaFare(leggiStato(cartella2), leggiConfigurazione(SKILL)), [passo]);
+  });
+}
+
+test('prepara --controlla: un passo facoltativo da rifare è «Pronta. Da completare», non «Non pronta»', async () => {
+  assert.deepEqual(PASSI_FACOLTATIVI, ['chrome-finestra', 'ritmo']);
+  const cartella = cartellaDiLavoro('controlla ');
+  const lancia = () => spawnSync(process.execPath, [path.join(SKILL, 'prepara.mjs'), '--cartella', cartella, '--controlla'], { encoding: 'utf8' });
+  await preparaCon(cartella, { esegui: tuttoRiesce({ aggiungi: (c, a) => (eUv(c) || eChrome(a) ? fallisce('no') : null) }).esegui });
+  const r = lancia();
+  assert.equal(r.status, 0, r.stdout);
+  assert.equal(r.stdout.trim(), "Pronta. Da completare: Chrome per la cattura online, l'analisi del ritmo.");
+  // un passo obbligatorio da rifare invece resta «Da preparare» con codice 1
+  const stato = leggiStato(cartella);
+  stato.passi.verifica = { ok: false, errore: 'x' };
+  fs.writeFileSync(path.join(cartella, '.osvideopromo', 'stato.json'), JSON.stringify(stato));
+  const k = lancia();
+  assert.equal(k.status, 1);
+  assert.match(k.stdout, /^Da preparare: .*il video di prova/);
+});
+
+test('@puppeteer/browsers si risolve dal repository (dipendenza di os-engine, usata per Chrome con finestra)', async () => {
+  const modulo = await import('@puppeteer/browsers');
+  assert.equal(typeof modulo.install, 'function');
+  assert.ok(modulo.Browser.CHROME);
 });
 
 test('percorsoUv: null se uv non è stato scaricato', () => {
