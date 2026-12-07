@@ -1,5 +1,5 @@
 # Analisi del ritmo di un brano: BPM, fase, battiti e colpi di batteria (kick, snare, hihat).
-# Uso: uv run --python 3.11 --with librosa --with scipy python ritmo.py <file audio>
+# Uso: uv run --no-build --python 3.11 --with librosa --with scipy python ritmo.py <file audio>
 # Scrive sullo stdout un solo JSON: { bpm, fase, battiti: [s], colpi: { kick: [s], snare: [s], hihat: [s] } }.
 # Tutti gli istanti sono secondi (virgola mobile, 4 decimali): la conversione in fotogrammi si fa solo a valle.
 # Il metodo è quello di music-beat-sync.md del catalogo di os-engine: griglia a minimi quadrati sui battiti trovati

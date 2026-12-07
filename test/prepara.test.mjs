@@ -384,7 +384,7 @@ test('ritmo: scarica uv dalla release ufficiale, lo estrae in .osvideopromo/uv e
   assert.deepEqual(fs.readdirSync(path.join(cartella, '.osvideopromo', 'uv')), ['uv'], 'archivio e cartelle provvisorie ripulite');
   const chiamata = f.chiamate.find((c) => eUv(c.comando));
   assert.equal(chiamata.comando, exe);
-  assert.equal(chiamata.riga, 'run --python 3.11 --with librosa --with scipy python -c import librosa');
+  assert.equal(chiamata.riga, 'run --no-build --python 3.11 --with librosa --with scipy python -c import librosa', '--no-build: sui Mac Intel numba e llvmlite recenti andrebbero compilate (e fallirebbe)');
 });
 
 test('ritmo: l\'archivio giusto per ogni piattaforma, uv già presente non si riscarica', async () => {

@@ -357,7 +357,8 @@ async function eseguiPasso(passo, { cartella, dirSkill, config, esegui, sistema,
   if (passo === 'ritmo') {
     try {
       const uv = await procuraUv({ cartella, sistema, scarica, estrai, log });
-      const r = await esegui(uv, ['run', '--python', '3.11', '--with', 'librosa', '--with', 'scipy', 'python', '-c', 'import librosa'], { cwd: cartella, log, env });
+      // --no-build come in strumenti/ritmo.mjs: sui Mac Intel numba e llvmlite recenti non hanno il pacchetto pronto
+      const r = await esegui(uv, ['run', '--no-build', '--python', '3.11', '--with', 'librosa', '--with', 'scipy', 'python', '-c', 'import librosa'], { cwd: cartella, log, env });
       return r.ok ? { ok: true } : { ok: true, avviso: AVVISO_RITMO };
     } catch (e) {
       fs.appendFileSync(log, `uv: ${e.message}\n`);

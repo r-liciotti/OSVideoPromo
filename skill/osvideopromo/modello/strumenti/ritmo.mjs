@@ -56,7 +56,8 @@ function analizzaConLibrosa(uv, file, dirAudio) {
   const wav = path.join(dirAudio, 'ritmo-provvisorio.wav');
   try {
     ffmpeg(['-i', file, '-ac', '1', '-ar', '22050', '-c:a', 'pcm_s16le', wav]);
-    const r = spawnSync(uv, ['run', '--python', '3.11', '--with', 'librosa', '--with', 'scipy', 'python', path.join(path.dirname(fileURLToPath(import.meta.url)), 'ritmo.py'), wav], {
+    // --no-build: solo pacchetti già compilati (sui Mac Intel le ultime numba/llvmlite andrebbero compilate e fallirebbe)
+    const r = spawnSync(uv, ['run', '--no-build', '--python', '3.11', '--with', 'librosa', '--with', 'scipy', 'python', path.join(path.dirname(fileURLToPath(import.meta.url)), 'ritmo.py'), wav], {
       cwd: RADICE,
       encoding: 'utf8',
       timeout: MINUTI_MASSIMI_UV * 60_000,

@@ -127,7 +127,7 @@ test('brano sconosciuto e video inesistente: errori chiari', () => {
 const RISPOSTA = { bpm: 123.02, fase: 0.21, battiti: [0.21, 0.6979, 1.1858], colpi: { kick: [0.21, 0.7], snare: [0.45], hihat: [0.1, 0.3] } };
 const PROVA_POSIX = process.platform === 'win32' ? 'uv finto di prova solo su Mac' : false;
 
-test('con uv (finto): lancia «uv run --python 3.11 --with librosa --with scipy python ritmo.py <file>» e scrive origine «librosa»', { skip: PROVA_POSIX || NO_BRANO }, () => {
+test('con uv (finto): lancia «uv run --no-build --python 3.11 --with librosa --with scipy python ritmo.py <file>» e scrive origine «librosa»', { skip: PROVA_POSIX || NO_BRANO }, () => {
   const registro = path.join(tempDir('ritmo uv '), 'argomenti.json');
   mettiUv(`#!/bin/sh\nnode -e 'require("fs").writeFileSync(process.argv[1], JSON.stringify(process.argv.slice(2)))' "${registro}" "$@"\necho '${JSON.stringify(RISPOSTA)}'\n`);
   const dir = video('ritmo-uv-finto', { musica: { id: BRANO } });
@@ -135,10 +135,12 @@ test('con uv (finto): lancia «uv run --python 3.11 --with librosa --with scipy 
   togliUv();
   assert.equal(r.status, 0, r.testo);
   const argomenti = leggi(registro);
-  assert.deepEqual(argomenti.slice(0, 8), ['run', '--python', '3.11', '--with', 'librosa', '--with', 'scipy', 'python']);
-  assert.equal(path.basename(argomenti[8]), 'ritmo.py');
-  assert.ok(fs.existsSync(argomenti[8]));
-  assert.ok(argomenti[9].endsWith('.wav'), 'il brano arriva a librosa come WAV mono (lo legge qualunque formato)');
+  // --no-build: solo pacchetti già compilati. Sui Mac Intel le ultime numba/llvmlite non hanno il pacchetto pronto e
+  // uv proverebbe a compilarle (serve LLVM, fallisce): con --no-build sceglie le ultime versioni pronte.
+  assert.deepEqual(argomenti.slice(0, 9), ['run', '--no-build', '--python', '3.11', '--with', 'librosa', '--with', 'scipy', 'python']);
+  assert.equal(path.basename(argomenti[9]), 'ritmo.py');
+  assert.ok(fs.existsSync(argomenti[9]));
+  assert.ok(argomenti[10].endsWith('.wav'), 'il brano arriva a librosa come WAV mono (lo legge qualunque formato)');
   const j = leggi(path.join(dir, 'audio', 'ritmo.json'));
   assert.deepEqual(j, { ...RISPOSTA, origine: 'librosa' });
   assert.deepEqual(leggi(path.join(dir, 'piano.json')).musica.battiti, RISPOSTA.battiti);
