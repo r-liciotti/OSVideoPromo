@@ -18,6 +18,10 @@ BANDA_SNARE_CORPO = (150, 500)
 BANDA_SNARE_SUPERFICIE = (1000, 3000)
 BANDA_HIHAT = (6000, 14000)
 TOLLERANZA_MS = 40  # un battito della griglia «colpisce» se un colpo cade entro questo scarto
+# Tempi possibili per un battito da taglio. Nei brani con colpi a ogni ottavo (bgm/cat-walk, 130 bpm) la griglia doppia
+# ha la stessa copertura dei kick e il controllo metà/doppio sceglieva 260 bpm (e senza il doppio, 65): fuori da
+# questo intervallo non si va. Il tempo trovato da beat_track resta comunque un candidato.
+BPM_MINIMO, BPM_MASSIMO = 70, 180
 
 
 def inviluppo_banda(y, sr, basso, alto):
@@ -90,6 +94,8 @@ def analizza(percorso):
     # metà / doppio: si prova 0.5x, 1x e 2x e vince la griglia con più kick sui suoi punti (a parità resta 1x)
     migliore, punteggio = 1.0, -1.0
     for fattore in (1.0, 0.5, 2.0):
+        if fattore != 1.0 and not BPM_MINIMO <= 60.0 / (T * fattore) <= BPM_MASSIMO:
+            continue
         _, g = griglia_di(T * fattore, t0, durata)
         p = copertura(g, kick if len(kick) else picchi(env_k, t_env, 0.0))
         if p > punteggio * 1.08 or punteggio < 0:

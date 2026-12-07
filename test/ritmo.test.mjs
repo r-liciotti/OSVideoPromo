@@ -178,3 +178,21 @@ test('con uv vero e un brano bgm del catalogo: origine «librosa» e bpm entro �
   assert.ok(j.colpi.kick.length > 20);
   assert.deepEqual(leggi(path.join(dir, 'piano.json')).musica.battiti, j.battiti);
 });
+
+// Brani con colpi a ogni ottavo (bgm/cat-walk, 130 bpm): la copertura dei kick è uguale sulla griglia a 1x e a 2x, e il
+// controllo metà/doppio sceglieva 260 bpm. Un tempo fuori da 70–180 bpm non è un battito da taglio: si resta nell'intervallo.
+const RITMATI = elencoSuoni().filter((s) => s.tipo === 'brano-ritmato' && s.bpm > 0 && suonoPresente(s.id));
+for (const brano of RITMATI) {
+  test(`con uv vero, ${brano.id}: bpm entro ±2 da quello del catalogo (niente metà o doppio) e dentro 70–180`, { skip: uvVero ? false : 'uv non è installato su questa macchina (e i test non scaricano nulla)', timeout: 600000 }, () => {
+    mettiUv(uvVero);
+    const nome = `ritmo-${brano.id.replace(/\W+/g, '-')}`;
+    const dir = video(nome, { musica: { id: brano.id } });
+    const r = ritmo(nome, brano.id);
+    togliUv();
+    assert.equal(r.status, 0, r.testo);
+    const j = leggi(path.join(dir, 'audio', 'ritmo.json'));
+    assert.equal(j.origine, 'librosa');
+    assert.ok(j.bpm >= 70 && j.bpm <= 180, `bpm ${j.bpm} fuori da 70–180`);
+    assert.ok(Math.abs(j.bpm - brano.bpm) <= 2, `bpm ${j.bpm} contro ${brano.bpm} del catalogo`);
+  });
+}
