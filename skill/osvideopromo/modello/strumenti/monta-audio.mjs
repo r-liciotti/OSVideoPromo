@@ -4,7 +4,8 @@
 //   --prova: niente HeyGen, silenzio della durata stimata (140 parole al minuto) per provare scene e tempi in attesa
 //            della voce; vale anche per un video senza voce
 // Ogni scena = [pausa prima 0,7 s][voce][pausa dopo 0,4 s], a fotogrammi interi, almeno «durataMinima» secondi se il
-// piano la chiede. Se piano.musica.battiti (secondi) ha un battito entro 4 fotogrammi dopo la fine della scena, il
+// piano la chiede. Se audio/ritmo.json non è della musica del piano (altro brano o altro «inizio»), si ferma con un
+// errore che chiede di rilanciare ritmo.mjs. Se piano.musica.battiti (secondi) ha un battito entro 4 fotogrammi dopo la fine della scena, il
 // taglio va sul battito. Il tempo in più è sempre silenzio: la voce non si stira mai.
 // Produce:
 //   audio/voce.wav           la voce del video (48 kHz mono), dal fotogramma 0: è la voce che usano suoni.mjs e render.mjs
@@ -17,7 +18,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-  FPS, PAUSA_DOPO, PAUSA_PRIMA, agganciaAlBattito, allineaTempiParole, cartellaVideo, esci, ffmpeg, fotogrammiPerEccesso,
+  FPS, PAUSA_DOPO, PAUSA_PRIMA, agganciaAlBattito, allineaTempiParole, avvisoRitmo, cartellaVideo, esci, ffmpeg, fotogrammiPerEccesso,
   leggiJson, scriviJson, secondiVoceStimati, stimaTempiParole,
 } from './_comune.mjs';
 import { montaTraccia } from './suoni.mjs';
@@ -38,6 +39,11 @@ for (const [i, s] of piano.scene.entries()) {
   if (s.durataMinima !== undefined && !(typeof s.durataMinima === 'number' && s.durataMinima > 0)) esci(`${s.id}: durataMinima deve essere un numero di secondi maggiore di zero`);
 }
 const heygen = prova ? {} : leggiJson(path.join(dir, 'audio', 'heygen.json'));
+
+// i battiti devono essere della musica del piano, con lo stesso «inizio»: altrimenti la voce si taglierebbe sulla
+// griglia di un altro brano (o spostata)
+const ritmoDiverso = avvisoRitmo(dir, piano, nome);
+if (ritmoDiverso) esci(ritmoDiverso);
 
 // battiti della musica (secondi in piano.json) → fotogrammi del video
 const battitiSec = piano.musica?.battiti ?? [];

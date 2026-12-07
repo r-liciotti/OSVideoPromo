@@ -442,7 +442,9 @@ e immagine è un controllo obbligatorio.
    voce si abbassa da sola di 12 dB dove si parla. Per far partire il brano da un battito scelto (per esempio
    l'entrata della batteria) si mette `"inizio"` (secondi del brano) nella musica del piano **prima** di
    `ritmo.mjs`: la musica parte da lì e `ritmo.json` ha già i battiti nel tempo del video; il file del brano non si
-   taglia a mano. Il video si consegna in una sola versione; quella senza musica si fa solo se l'utente la chiede
+   taglia a mano. Se si cambia `inizio` o il brano dopo `ritmo.mjs`, si rilancia `ritmo.mjs`: `render.mjs` avvisa e
+   `monta-audio.mjs` si ferma finché i battiti non sono della musica del piano. `ritmo.mjs` con un brano diverso da
+   quello del piano porta il piano al brano analizzato e toglie `inizio` (lo dice con un AVVISO). Il video si consegna in una sola versione; quella senza musica si fa solo se l'utente la chiede
    (`render.mjs <nome> --anche-senza-musica`, stessa timeline, stessi pezzi).
 3. **Effetti con il vocabolario del cinema, secondo il linguaggio dell'inquadratura**: camera = whoosh, atterraggio
    = impact, preparazione = riser, luce = sparkle (`light`), transizione = transition. Vietati i **timbri** da

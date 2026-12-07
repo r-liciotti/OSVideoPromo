@@ -188,6 +188,25 @@ test('monta-audio: i tagli cadono sul battito vicino, il tempo in più è silenz
   assert.ok(Math.abs(tratti[1][0] - (81 + 21) / FPS) <= 1 / FPS, `S02 parte a ${tratti[1][0]} s`);
 });
 
+test('monta-audio: audio/ritmo.json di un altro brano o di un altro «inizio» → ERRORE «rilancia ritmo.mjs»', () => {
+  const dir = videoConVoce('voce-ritmo-diverso', { musica: { file: 'audio/brano.wav', battiti: [2.7], inizio: 1 } });
+  ffmpeg(['-f', 'lavfi', '-i', 'sine=f=220:sample_rate=48000:d=8', '-ar', '48000', '-ac', '1', path.join(dir, 'audio', 'brano.wav')]);
+  assert.equal(strumento('scarica-audio', 'voce-ritmo-diverso').status, 0);
+  const ritmo = { bpm: 120, fase: 0, battiti: [2.7], colpi: { kick: [], snare: [], hihat: [] } };
+  scriviJson(path.join(dir, 'audio', 'ritmo.json'), { ...ritmo, brano: { id: 'bgm/altro' }, inizio: 1 });
+  const a = strumento('monta-audio', 'voce-ritmo-diverso');
+  assert.equal(a.status, 1, a.testo);
+  assert.match(a.stderr, /^ERRORE: .*bgm\/altro.*brano\.wav.*rilancia ritmo\.mjs voce-ritmo-diverso/m);
+  assert.ok(!fs.existsSync(path.join(dir, 'timeline.json')), 'nessuna timeline sui battiti sbagliati');
+  scriviJson(path.join(dir, 'audio', 'ritmo.json'), { ...ritmo, brano: { file: path.join(dir, 'audio', 'brano.wav') }, inizio: 0 });
+  const b = strumento('monta-audio', 'voce-ritmo-diverso');
+  assert.equal(b.status, 1, b.testo);
+  assert.match(b.stderr, /^ERRORE: .*inizio.*rilancia ritmo\.mjs/m);
+  scriviJson(path.join(dir, 'audio', 'ritmo.json'), { ...ritmo, brano: { file: path.join(dir, 'audio', 'brano.wav') }, inizio: 1 });
+  const c = strumento('monta-audio', 'voce-ritmo-diverso');
+  assert.equal(c.status, 0, c.testo);
+});
+
 test('monta-audio: voce più lunga della musica → dissolvenza di 1 s prima della fine del brano, la voce prosegue, avviso', () => {
   // voce: S01 da 0,7 a 2,2 s, S02 da 3,3 a 5,5 s; brano di 5 s: sfuma da 4 a 5 s e finisce mentre S02 parla
   const dir = videoConVoce('voce-lunga', { musica: { file: 'audio/brano.wav' } });

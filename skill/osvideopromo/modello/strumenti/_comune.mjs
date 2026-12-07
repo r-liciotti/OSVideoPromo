@@ -215,7 +215,15 @@ export function branoDellaMusica(musica, dir) {
   return null;
 }
 
-export const stessoBrano = (a, b) => Boolean(a && b) && (a.id ? a.id === b.id : Boolean(a.file) && path.resolve(a.file) === path.resolve(b.file ?? ''));
+// percorso vero di un file (senza collegamenti, per esempio /var → /private/var sul Mac); com'è, se non esiste
+const percorsoVero = (f) => {
+  try {
+    return fs.realpathSync(f);
+  } catch {
+    return path.resolve(f);
+  }
+};
+export const stessoBrano = (a, b) => Boolean(a && b) && (a.id ? a.id === b.id : Boolean(a.file && b.file) && percorsoVero(a.file) === percorsoVero(b.file));
 export const nomeBrano = (b) => b?.id ?? (b?.file ? path.basename(b.file) : 'nessuno');
 
 // Confronta audio/ritmo.json (scritto da ritmo.mjs) con piano.musica: → null se vanno d'accordo (o se manca uno dei
@@ -235,4 +243,12 @@ export function differenzaRitmo(dir, piano) {
   const inizioPiano = (typeof piano.musica === 'object' ? piano.musica.inizio : 0) ?? 0;
   if ((ritmo.inizio ?? 0) !== inizioPiano) return `musica.inizio è cambiato dopo l'analisi del ritmo (${ritmo.inizio ?? 0} s nell'analisi, ${inizioPiano} s nel piano)`;
   return null;
+}
+
+// Frase da mostrare quando i battiti non sono della musica del piano (vedi differenzaRitmo); null se vanno d'accordo.
+export function avvisoRitmo(dir, piano, nome) {
+  const motivo = differenzaRitmo(dir, piano);
+  if (!motivo) return null;
+  const brano = branoDellaMusica(piano.musica, dir);
+  return `${motivo}: i tagli non cadono più sul battito; rilancia ritmo.mjs ${nome} ${brano.id ?? brano.file}`;
 }

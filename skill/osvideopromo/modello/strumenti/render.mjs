@@ -10,12 +10,13 @@
 // ([{ id, frame, volume?, durata? }]) e voce (audio/voce.wav, se c'è).
 // Il video si rende a pezzi con una cache in out/<nome>[-bozza].pezzi (vedi pezzi.mjs): un pezzo con la stessa
 // impronta non si rifà. --senza-cache rende tutto da capo, senza cache.
+// Se audio/ritmo.json non è della musica del piano (altro brano o altro «inizio»), un AVVISO: rilanciare ritmo.mjs.
 // In errore: una riga «ERRORE: …» e codice 1.
 import fs from 'node:fs';
 import path from 'node:path';
 import { avviaAnteprima } from 'os-engine/anteprima';
 import { renderVideo } from 'os-engine/render';
-import { FPS, NOME_PROVA, RADICE, TRACCIA, cartellaDaNome, durataVideo, esci, leggiJson, preparaIngresso } from './_comune.mjs';
+import { FPS, NOME_PROVA, RADICE, TRACCIA, avvisoRitmo, cartellaDaNome, durataVideo, esci, leggiJson, preparaIngresso } from './_comune.mjs';
 import { pezziVideo } from './pezzi.mjs';
 import { montaTraccia } from './suoni.mjs';
 
@@ -34,6 +35,9 @@ const relativo = (f) => path.relative(RADICE, f).split(path.sep).join('/');
 const dir = cartellaDaNome(nome);
 if (!fs.existsSync(dir)) esci(`il video ${nome} non esiste: crealo con nuovo-video.mjs ${nome}`);
 const piano = leggiJson(path.join(dir, 'piano.json'));
+// battiti di un altro brano o di un altro «inizio»: il video si fa lo stesso, ma i tagli non sono più sul battito
+const ritmoDiverso = avvisoRitmo(dir, piano, nome);
+if (ritmoDiverso) console.log(`AVVISO: ${ritmoDiverso}`);
 
 // Sorgenti della traccia audio dal piano; null se il video è muto (né voce, né musica, né effetti).
 // Senza musica la traccia resta anche se rimane solo silenzio: le due versioni hanno lo stesso ingresso e gli

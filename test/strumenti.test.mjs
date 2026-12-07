@@ -215,6 +215,22 @@ test('render: senza src/Video.tsx si ferma con un errore chiaro', () => {
   assert.match(r.stderr, /^ERRORE: .*src\/Video\.tsx/m);
 });
 
+test('render: audio/ritmo.json di un altro brano o di un altro «inizio» → AVVISO «rilancia ritmo.mjs»', () => {
+  assert.equal(strumento('nuovo-video', 'ritmo-diverso').status, 0);
+  const dir = dirVideo('ritmo-diverso');
+  scriviJson(path.join(dir, 'piano.json'), { nome: 'ritmo-diverso', modello: 'vuoto', voce: false, scene: [], durata: 3, musica: { id: 'bgm/b', inizio: 2 } });
+  fs.mkdirSync(path.join(dir, 'audio'), { recursive: true });
+  scriviJson(path.join(dir, 'audio', 'ritmo.json'), { bpm: 120, fase: 0, battiti: [0, 0.5], colpi: { kick: [], snare: [], hihat: [] }, brano: { id: 'bgm/a' }, inizio: 2 });
+  const a = strumento('render', 'ritmo-diverso', '--bozza');
+  assert.match(a.stdout, /^AVVISO: .*bgm\/a.*bgm\/b.*rilancia ritmo\.mjs ritmo-diverso/m);
+  scriviJson(path.join(dir, 'audio', 'ritmo.json'), { bpm: 120, fase: 0, battiti: [0, 0.5], colpi: { kick: [], snare: [], hihat: [] }, brano: { id: 'bgm/b' }, inizio: 0 });
+  const b = strumento('render', 'ritmo-diverso', '--bozza');
+  assert.match(b.stdout, /^AVVISO: .*inizio.*rilancia ritmo\.mjs/m);
+  scriviJson(path.join(dir, 'audio', 'ritmo.json'), { bpm: 120, fase: 0, battiti: [0, 0.5], colpi: { kick: [], snare: [], hihat: [] }, brano: { id: 'bgm/b' }, inizio: 2 });
+  const c = strumento('render', 'ritmo-diverso', '--bozza');
+  assert.ok(!/AVVISO: .*ritmo/.test(c.stdout), c.stdout);
+});
+
 test('render: senza durata nel piano né timeline.json si ferma con un errore chiaro', () => {
   assert.equal(strumento('nuovo-video', 'senza-durata').status, 0);
   fs.cpSync(path.join(CARTELLA, 'prova', 'src'), path.join(dirVideo('senza-durata'), 'src'), { recursive: true });
