@@ -89,9 +89,37 @@ File derivati (da aggiornare a ogni file copiato o adattato: file, origine, cosa
   I video (150 mp4, circa 320 MB) non stanno nel repository: copia una tantum dalla release «gallery-media» dell'autore
   (2026-12-07, con l'ok di Riccardo), poi si scaricano dalla nostra release. Il loro diritto d'uso segue la licenza del repertorio.
 
+  Istruzioni della skill (tradotte dal cinese in italiano e adattate; metodo invariato: tre modi più la scheda singola,
+  regole di scelta ed eccezioni, nove principi, otto fasi, punti di conferma, styleframe, abbinamento, storyboard,
+  cattura finale prima delle scene, controlli continui, revisione finale con un agente nuovo, render deterministico):
+
+  - skill/osvideopromo/SKILL.md   da SKILL.md   comandi degli strumenti di OSVideoPromo al posto di Remotion (tabella
+                               «come si traduce» per le guide del catalogo); cartella di lavoro e preparazione; decisioni
+                               della fase 0 (modo della cattura, voce sì o no, lingua); voce HeyGen facoltativa; consegna
+                               dei due MP4 con SendUserFile; galleria locale. Tolti: banco di lavoro, esportazione JianYing,
+                               pubblicazione social, la chiusura con le richieste di menzione e la vetrina dell'autore, i
+                               link alla galleria in rete, i test del repository dell'autore
+  - skill/osvideopromo/references/pipeline.md   da references/pipeline.md   stessi passi; in più la fase 3V (la voce,
+                               dopo il via libera allo storyboard e prima delle scene, con l'ok alla spesa come unica
+                               pausa) e le decisioni di cattura e voce nella fase 0; effetti e musica in piano.json invece
+                               di <Audio volume> (aggancio relativo in «nota»); due versioni con e senza musica fatte da
+                               render.mjs; styleframe fotografati con il Chrome del motore; fotogrammi chiave con
+                               fotogrammi.mjs; tolti la commit per modifica come obbligo, il banco di lavoro e la chiusura
+                               con le richieste dell'autore
+  - skill/osvideopromo/references/creazione-insieme.md   da references/guided-free-creation.md   stessi punti di
+                               conferma; righe di cattura e voce nel brief; nomi delle schede controllati in
+                               galleria/api/library.json (scheda da category e name, anteprima in galleria/media/);
+                               tolto il link alla galleria in rete
+  - skill/osvideopromo/references/preparazione.md   non derivato da video-shotcraft (viene da OsVideoSkill)
+
+  Le guide di estetica, suono, ritmo, revisione e gli schemi di sequenza non si copiano: le istruzioni rimandano a
+  quelle già tradotte nel catalogo di os-engine (node_modules/os-engine/catalogo/references/).
+
 Non copiati:
 
   - workbench/, jianying-export/, publish/
+  - references/workbench.md, references/jianying-export.md, references/publish-upload-post.md, README*.md, agents/,
+    shot-polish/, videos/
   - dalla galleria: index.html, showcase.html, showcase.js, translations.js, build-seo.py, sync-from-cards.py, llms.txt,
     robots.txt, sitemap.xml, og-image.jpg, source/, media/poster/ (SEO, vetrina, traduzioni e schede dell'autore)
   - FlatPanel.tsx, helpers/camera.tsx (richiedono three e @react-three: os-engine non li supporta); nessun file
