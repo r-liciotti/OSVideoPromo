@@ -143,3 +143,18 @@ test('un solo video: la versione senza musica solo a richiesta (--anche-senza-mu
   }
   assert.ok(leggi(path.join(SKILL, 'references', 'pipeline.md')).includes('"inizio"'), 'pipeline.md: manca musica.inizio');
 });
+
+test('regole vincolanti dalle prove complete: in SKILL.md e nelle fasi di pipeline.md', () => {
+  const skill = leggi(path.join(SKILL, 'SKILL.md'));
+  for (const t of ['Regole vincolanti', '56 px', '32 px', 'area sicura', 'parte piena della pagina', 'riser',
+    'trasparenza vera', 'mix-blend-mode', 'contenuti con trasformazioni 3D', 'nessuna inquadratura muta',
+    'misura sull\'audio del video reso', 'Revisione indipendente senza agenti']) {
+    assert.ok(skill.includes(t), `SKILL.md: manca ${t}`);
+  }
+  const pipeline = leggi(path.join(SKILL, 'references', 'pipeline.md'));
+  for (const t of ['come lo dimostra il video', '56 px', 'Parte piena della pagina', 'Niente filtri su contenuti 3D',
+    'sfx/transition/swoosh-slow', 'nessuna inquadratura resta muta', 'Questo controllo prova poco',
+    'Se lo strumento Agent non c\'è', 'revisione non\n   indipendente']) {
+    assert.ok(pipeline.includes(t), `pipeline.md: manca ${t}`);
+  }
+});

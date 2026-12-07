@@ -257,11 +257,38 @@ leggere scheda e codice della demo pensa Claude.
    `node_modules/os-engine/catalogo/references/final-review.md` controlla coerenza con il progetto, funzioni
    complete, fedeltà alle schede, qualità tecnica di immagine e audio, sicurezza dei dati (e con la voce che voce e
    scene coincidano), e scrive un rapporto voce per voce con i numeri dei fotogrammi. Chi ha fatto il video ha un
-   pregiudizio di conferma: il primo controllo non si lascia mai all'utente.
+   pregiudizio di conferma: il primo controllo non si lascia mai all'utente. Senza lo strumento Agent: regola
+   vincolante 9 qui sotto.
 
 9. **Render deterministico.** Niente `Date.now()` né `Math.random()`: ogni pseudo-casualità ha un seme fisso
    (mulberry32 o hash, seme ricavato dall'indice; `src/lib/helpers/rand.ts`), così ogni fotogramma si riproduce
    identico.
+
+### Regole vincolanti (dalle prove complete)
+
+Valgono in tutti i modi; la revisione le controlla. Dettagli nelle fasi di `references/pipeline.md`.
+
+1. **Ogni frase a schermo è vera e si vede.** Ogni slogan e didascalia si verifica sull'app vera (codice o
+   schermate) e il video deve mostrarlo. Non si promette ciò che il video non mostra («a un clic» senza il clic,
+   «prodotti consigliati» senza la schermata dei risultati): si cambia la frase, non si inventa la funzione.
+2. **Didascalie leggibili**: altezza delle maiuscole almeno **56 px** per le righe principali e **32 px** per quelle
+   di supporto (a 1920×1080), tutte dentro l'area sicura dei titoli (x 192-1728, y 108-972) e sempre nella stessa
+   posizione. Punto di partenza: 80 px in grassetto (maiuscole ≈ 57 px) a x 192 / y 112, in un componente comune.
+3. **Si inquadra la parte piena della pagina**: niente strisce vuote o metà pagina bianca; si ritaglia sul contenuto.
+4. **Il finale ha un riser che porta al colpo**, e sul fotogramma del colpo il titolo o il marchio si legge già (non
+   entra dopo). Nessun cartello fermo oltre circa 2 s: il finale resta in movimento (richiamo delle funzioni, spinta
+   lenta).
+5. **Marchi con trasparenza vera**: SVG (cercarlo prima nel progetto) o PNG con canale alfa. Un PNG su fondo bianco
+   con `mix-blend-mode` non basta: in os-engine dentro i contenuti trasformati il fondo bianco resta.
+6. **Niente filtri CSS/SVG (`filter`, `blur()`, `feGaussianBlur`) su contenuti con trasformazioni 3D**: os-engine
+   rende il fotogramma vuoto. Si tolgono (la scia resta a eco) e si controllano i fotogrammi veloci.
+7. **Versione senza musica (solo se l'utente la chiede): nessuna inquadratura muta.** Ogni pressione visibile ha il
+   suo suono d'interfaccia vero (interruttori, carta), nella stessa tabella degli effetti.
+8. **Il controllo dei tagli sulla griglia prova poco** se i tagli sono costruiti da quella stessa griglia: la prova
+   vera è la misura sull'audio del video reso (`references/pipeline.md`, fase 7, punto 5).
+9. **Revisione indipendente senza agenti**: se lo strumento Agent non c'è (o è vietato), il revisore è una lettura
+   da capo con `final-review.md` e `aesthetic-rules.md`, sui fotogrammi estratti dal video finito, voce per voce con i
+   numeri dei fotogrammi; nel rapporto si dichiara che non è indipendente e quali voci non si sono potute verificare.
 
 **Con la voce, comanda la voce.** Ogni scena dura pausa + voce + pausa, a fotogrammi interi; il tempo in più è
 silenzio, la voce non si stira mai; le animazioni si agganciano alle parole (`w('parola')`), non a secondi fissi.

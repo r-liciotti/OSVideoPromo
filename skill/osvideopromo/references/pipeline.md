@@ -179,8 +179,13 @@ storyboard completo.
    demo (`node_modules/os-engine/catalogo/demos/…`). Se nessuna scheda va bene si può scrivere da zero, ma nella
    specifica si dicono l'estensione del nuovo lavoro e il rischio di verifica.
 
-**Risultato**: tabella funzioni-inquadrature; nomi delle schede, varianti, codice delle demo e anteprime di
-riferimento (`galleria/api/library.json`, vedi `references/creazione-insieme.md` §5).
+4. **Ogni promessa si dimostra.** La tabella funzioni-inquadrature ha una colonna «come lo dimostra il video»:
+   per ogni funzione e ogni slogan, la schermata o il passaggio reale che lo fa vedere, verificato sull'app vera
+   (codice o cattura). Se non c'è, la frase cambia; non si inventano funzioni né schermate. Con le schermate
+   dell'utente si controlla che ognuna mostri davvero ciò che dice il suo nome.
+
+**Risultato**: tabella funzioni-inquadrature (con «come lo dimostra il video»); nomi delle schede, varianti, codice
+delle demo e anteprime di riferimento (`galleria/api/library.json`, vedi `references/creazione-insieme.md` §5).
 
 ---
 
@@ -203,10 +208,13 @@ tradurla in un piano a fotogrammi. Nella creazione autonoma il via libera lo dà
    **Con la voce**: le inquadrature si raggruppano in scene S01, S02, … (una o due frasi ciascuna), e per ogni scena
    si scrive il copione (il testo detto). Ciò che si vede compare quando viene detto; ciò che viene detto ha qualcosa
    da guardare.
-4. Nella timeline **si riservano i fotogrammi delle pause**: marchio fermo ≥ 1 s (30f), 0,5 s di fermo alla fine dei
+4. **Il finale**: un riser che porta al colpo forte; sul fotogramma del colpo il titolo o il marchio è già intero e
+   leggibile (le schede di testo che lo fanno entrare 10 fotogrammi dopo si adattano); dopo, nessun cartello fermo
+   oltre circa 2 s: richiamo delle funzioni mostrate o una spinta lenta.
+5. Nella timeline **si riservano i fotogrammi delle pause**: marchio fermo ≥ 1 s (30f), 0,5 s di fermo alla fine dei
    movimenti di gruppo, azione d'apertura ≥ 3 s. Le correzioni di ritmo vanno in un verso solo: troppo veloce si
    rifà sempre, rallentare non è mai stato bocciato.
-5. Claude controlla che lo storyboard sia coerente con brief, decisioni, direzione visiva e abbinamento, si dà il
+6. Claude controlla che lo storyboard sia coerente con brief, decisioni, direzione visiva e abbinamento, si dà il
    via libera e lo traduce in una timeline a fotogrammi nel piano di lavoro:
    `| inquadratura | da | durata | contenuto |` (con i tagli sul battito da/a si scrivono tutti con `beatF(n)`),
    con per ogni inquadratura il file sorgente e i fotogrammi di controllo.
@@ -326,7 +334,8 @@ finita: i controlli cominciano qui, non alla fine.
    dirla finita. I fotogrammi restano archiviati per versione in `out/qa/<tag>/`: se l'utente risponde con un
    fotogramma, si ritrova subito.
 4. **Dopo ogni giro di modifiche si rende tutto**: `node strumenti/render.mjs <nome>` (o `--bozza` per i giri
-   intermedi; il render a pezzi con cache rifà solo ciò che è cambiato), poi i fotogrammi chiave. In pratica:
+   intermedi; con la voce il render a pezzi rifà solo le scene cambiate, senza voce ogni modifica alle scene rifà
+   tutti i pezzi, che hanno la stessa impronta), poi i fotogrammi chiave. In pratica:
    «si cambia un'inquadratura, si controllano i suoi fotogrammi, poi si rende tutto»: costa poco ed evita sorprese
    nei raccordi.
 5. Piccoli controlli al pixel: ritaglio ingrandito per la nitidezza del testo, differenza fra due fotogrammi,
@@ -368,6 +377,23 @@ finita: i controlli cominciano qui, non alla fine.
    può usare, si sceglie un carattere di sistema simile come ripiego (sempre con un elenco di riserva in
    `fontFamily`) e lo si scrive nella specifica. SF Pro e Iowan delle demo non si ridistribuiscono e su Windows
    mancano: vanno sempre sostituiti. Nei fotogrammi di controllo si guarda che il carattere sia quello giusto.
+
+10. **Didascalie**: altezza delle maiuscole ≥ 56 px per le righe principali, ≥ 32 px per quelle di supporto,
+    dentro l'area sicura dei titoli (x 192-1728, y 108-972), sempre nella stessa posizione. Un componente comune
+    (per esempio `video/<nome>/src/Didascalia.tsx`, 80 px in grassetto a x 192 / y 112) e una misura sui fotogrammi
+    (righe di pixel della maiuscola). Il testo delle pagine che deve leggersi non resta a metà («vorrei che si
+    leggesse ma non si legge»): o si avvicina, o è solo fondo e dura poco.
+11. **Parte piena della pagina**: si inquadra solo il contenuto (intestazione, titolo, elementi), con un ritaglio
+    o uno zoom sul suo riquadro (misurato su `live-layout.json` o sulla PNG), non la pagina intera con le zone vuote.
+12. **Marchio**: SVG del progetto (si cerca prima nel codice: componenti, `brand/`, `public/`) o PNG con canale
+    alfa. Mai un PNG su fondo bianco con `mix-blend-mode`: nei contenuti trasformati di os-engine il riquadro bianco
+    resta.
+13. **Niente filtri su contenuti 3D**: `filter`, `blur()` e filtri SVG su un contenitore con trasformazioni 3D (lo
+    `SpeedBlur` di tilt-reveal, il blur per strato del motion blur di crash-zoom, il filtro di row-embed) in os-engine
+    rendono il fotogramma vuoto. Si tolgono e si guardano proprio i fotogrammi più veloci: due fotogrammi «a metà
+    entrata» possono non prenderlo.
+14. **Valori del prodotto in un file solo**: caratteri, colori e misure in `video/<nome>/src/stile.ts`, importato
+    da tutte le scene copiate dalle demo (al posto di `Polish.FONT`, `Look.SERIF` e simili).
 
 **Risultato**: scene finite una per una; fotogrammi di controllo in `out/qa/`; un video reso per ogni giro.
 
@@ -440,13 +466,17 @@ e immagine è un controllo obbligatorio.
 7. Con una musica dal ritmo forte gli effetti si trattengono: la cassa è già il battito; gli effetti solo sulle
    azioni proprie dell'immagine, i grandi colpi solo 2-3 al picco.
 8. Chiusura fissa: riser (inizio dell'assemblaggio) → impact (il marchio atterra, il picco di volume del video) →
-   sparkle (la coda, dalla categoria `light`).
+   sparkle (la coda, dalla categoria `light`). Il catalogo non ha una categoria `riser`: va bene
+   `sfx/transition/swoosh-slow` tagliato sul suo picco (misurato), che sale fino al colpo.
 9. **Il volume si dà sul picco misurato del file, non copiando un intervallo**: `volume` moltiplica, non è un
    volume d'arrivo; l'abituale 0,2-0,6 vale se il file ha il picco vicino a 0 dB. I 7 file registrati piano della
    raccolta (picco < -12 dB, il più basso -24,6 dB) anche a 1,0 restano più di 10 dB sotto la musica e la cassa li
    copre: **prima scelta un file della stessa categoria registrato bene**; se serve, un guadagno > 1 (il mix lo
    applica davvero; c'è un limitatore finale a 0,95, quindi il picco si controlla sul video reso). Elenco e tre
    soluzioni in sound-design §4.1.
+10. **Versione senza musica (solo se l'utente la chiede)**: nessuna inquadratura resta muta. Si ascolta la traccia
+    senza musica: ogni pressione o clic visibile ha il suo suono vero (`switch-*`, carta), le entrate un fruscio
+    leggero. Gli effetti sono gli stessi nelle due versioni.
 
 **Risultato**: video intero con il suono; tabella degli effetti (aggancio relativo in `nota` + id + volume); i
 suoni restano quelli del catalogo, con la loro licenza.
@@ -491,6 +521,11 @@ render finale e la consegna.
    `node_modules/os-engine/catalogo/references/aesthetic-rules.md`; con la voce anche il copione (`piano.json`) e
    `timeline.json`. Gli si dice che i comandi di Remotion citati nelle guide valgono come nella tabella di
    `SKILL.md` e che può rendere altri fotogrammi con `node strumenti/fotogrammi.mjs`.
+   **Se lo strumento Agent non c'è** (o in quel contesto è vietato): il passo del revisore si fa comunque, come
+   lettura da capo. Si estraggono dal video finito i fotogrammi (un foglio ogni 15 fotogrammi, ogni taglio ±2, inizio
+   e fine di ogni inquadratura), si rilegge `final-review.md` voce per voce senza riaprire le giustificazioni del
+   lavoro, si misurano didascalie e audio, e si scrive lo stesso rapporto. In testa al rapporto: «revisione non
+   indipendente (nessun agente disponibile)» e le voci che non si sono potute verificare.
 3. L'agente controlla con `final-review.md` obiettivo di prodotto, funzioni complete, coerenza con la direzione
    visiva, fedeltà a schede e varianti, coerenza con lo storyboard, sicurezza dei dati, suono e immagine allineati,
    qualità tecnica; con la voce, che ciò che si vede coincida con ciò che si dice. Inquadratura per inquadratura,
@@ -521,6 +556,13 @@ render finale e la consegna.
      console.log(`${t}: ${scarto} fotogrammi dal battito ${scarto <= 3 ? 'ok' : 'FUORI'}`);
    }
    ```
+
+   **Questo controllo prova poco** quando i `from` sono costruiti con `beatF(n)` dalla stessa griglia: dà 0 per
+   costruzione e non vede una griglia sbagliata (un bpm del catalogo sbagliato sposta i tagli di 4-7 fotogrammi).
+   La prova vera è la **misura sull'audio del video reso**: con uno script (librosa via uv, o l'FFmpeg di os-engine
+   per l'inviluppo) si trovano gli attacchi della cassa vicino a ogni taglio e si registra lo scarto in `spec.md`
+   (metodo, data, valori). Gli accenti forti di molti brani cadono sul mezzo battito: si agganciano ai `colpi`, non
+   alla griglia.
 
    Un taglio «FUORI» si corregge prima della consegna: senza voce si riporta il suo `from` a `beatF(n)`; con la
    voce, se `monta-audio.mjs` non ha trovato un battito entro 4 fotogrammi, si allunga la scena con `durataMinima`
