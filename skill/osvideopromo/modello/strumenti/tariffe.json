@@ -1,0 +1,12 @@
+{
+  "nota": "Crediti HeyGen al minuto di voce, per la stima prima della spesa (stima.mjs). Copiato da videocorsi: solo la voce.",
+  "crediti": {
+    "voce": 3.3
+  },
+  "nomi": {
+    "voce": "voce"
+  },
+  "fonti": {
+    "voce": "misura del 30/10/2026 su un corso reale (videocorsi)"
+  }
+}

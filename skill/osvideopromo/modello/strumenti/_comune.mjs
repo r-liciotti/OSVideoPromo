@@ -114,3 +114,92 @@ registraVideo(Video, ${JSON.stringify({ durata, fps: FPS, audio })});
   }
   return { ingresso, testo, durata, publicDir };
 }
+
+// ───────────── Voce HeyGen ─────────────
+// Ritmo e pause della voce (come in videocorsi): stima della durata dal copione, e silenzio prima e dopo la voce di
+// ogni scena. La durata di una scena con la voce = pausa prima + voce + pausa dopo, a fotogrammi interi.
+export const PAROLE_AL_MINUTO = 140;
+export const PAUSA_PRIMA = 0.7; // secondi
+export const PAUSA_DOPO = 0.4; // secondi
+export const MAX_CARATTERI_HEYGEN = 5000; // caratteri al massimo per una chiamata di sintesi vocale
+
+// Fotogrammi interi che contengono `secondi` (per eccesso, senza far salire 99,000000001 a 100).
+export const fotogrammiPerEccesso = (secondi) => Math.ceil(Math.round(secondi * FPS * 1000) / 1000);
+
+// Parole del copione: tolte le pause <break …/>, normalizzate come in src/tempi-dati.ts.
+export const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '');
+export const paroleCopione = (testo = '') => testo.replace(/<break[^>]*\/>/g, ' ').split(/\s+/).map((w) => ({ grezza: w, n: norm(w) })).filter((w) => w.n);
+// Secondi di pausa scritti nel copione con <break time="0.6s"/>.
+export const pauseCopione = (testo = '') => [...testo.matchAll(/<break\s+time="([\d.]+)s"\s*\/>/g)].reduce((a, m) => a + parseFloat(m[1]), 0);
+// Secondi di voce stimati: parole a 140 al minuto più le pause scritte nel copione.
+export const secondiVoceStimati = (testo = '') => (paroleCopione(testo).length / PAROLE_AL_MINUTO) * 60 + pauseCopione(testo);
+
+// Tempi delle parole stimati: la durata della voce si divide in proporzione ai caratteri di ogni parola (più una
+// quota fissa per lo spazio). Errore tipico ±0,3–0,5 s su scene di 30–60 s.
+export const stimaTempiParole = (testo, durataVoce) => {
+  const parole = paroleCopione(testo);
+  const pesi = parole.map((w) => w.n.length + 1.5);
+  const tot = pesi.reduce((a, b) => a + b, 0) || 1;
+  let t = 0;
+  return parole.map((w, i) => {
+    const start = t;
+    t += (pesi[i] / tot) * durataVoce;
+    return { parola: w.n, start };
+  });
+};
+
+// Tempi reali di tutte le parole: allinea al copione l'elenco di HeyGen ([[parola, inizio], …], da word_timestamps).
+// Le parole si abbinano in ordine (sottosequenza comune più lunga), così una parola che HeyGen scrive diversa non fa
+// slittare le altre; i marcatori come <start> e <end> si scartano (normalizzati diventerebbero le parole «start» ed
+// «end»). Le parole rimaste senza tempo si distribuiscono tra le due vicine
+// abbinate, in proporzione ai caratteri come nella stima. → { parole: [{ parola, start }], abbinate }
+export const allineaTempiParole = (testo, tempi, durataVoce) => {
+  const cp = paroleCopione(testo).map((w) => w.n);
+  const hg = tempi
+    .filter(([p]) => !/^<[^>]*>$/.test(String(p)))
+    .map(([p, t]) => [norm(String(p)), Number(t)])
+    .filter(([p, t]) => p && Number.isFinite(t));
+  const n = cp.length;
+  const m = hg.length;
+  const L = Array.from({ length: n + 1 }, () => new Int32Array(m + 1));
+  for (let i = n - 1; i >= 0; i--)
+    for (let j = m - 1; j >= 0; j--) L[i][j] = cp[i] === hg[j][0] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const reale = new Array(n).fill(null);
+  for (let i = 0, j = 0; i < n && j < m; ) {
+    if (cp[i] === hg[j][0]) { reale[i] = hg[j][1]; i++; j++; }
+    else if (L[i + 1][j] >= L[i][j + 1]) i++;
+    else j++;
+  }
+  // una parola non può iniziare prima della precedente né dopo la fine della voce: quei tempi si scartano
+  let ultimo = -Infinity;
+  for (let i = 0; i < n; i++) {
+    if (reale[i] === null) continue;
+    if (reale[i] < ultimo || reale[i] > durataVoce) reale[i] = null;
+    else ultimo = reale[i];
+  }
+  const pesi = cp.map((w) => w.length + 1.5);
+  const start = new Array(n);
+  for (let i = 0; i < n; ) {
+    if (reale[i] !== null) { start[i] = reale[i]; i++; continue; }
+    let k = i;
+    while (k < n && reale[k] === null) k++;
+    // tra l'inizio della parola precedente (o 0) e l'inizio della successiva abbinata (o la fine della voce)
+    // stanno la parola precedente e quelle del buco: ognuna occupa il suo peso
+    const da = i > 0 ? start[i - 1] : 0;
+    const a = k < n ? reale[k] : durataVoce;
+    const pesoPrec = i > 0 ? pesi[i - 1] : 0;
+    const tot = pesoPrec + pesi.slice(i, k).reduce((x, y) => x + y, 0);
+    let acc = pesoPrec;
+    for (let q = i; q < k; q++) { start[q] = da + ((a - da) * acc) / (tot || 1); acc += pesi[q]; }
+    i = k;
+  }
+  return { parole: cp.map((parola, i) => ({ parola, start: start[i] })), abbinate: reale.filter((x) => x !== null).length };
+};
+
+// Taglio di scena sul battito della musica. fineScena e battiti in fotogrammi. Se un battito cade tra fineScena e
+// fineScena + tolleranza (compresi), il taglio va sul primo di questi battiti; altrimenti resta fineScena. Il taglio
+// non va mai prima di fineScena (che comprende già voce e pausa dopo): il tempo aggiunto è silenzio.
+export function agganciaAlBattito(fineScena, battiti, tolleranza = 4) {
+  const vicini = battiti.filter((b) => b >= fineScena && b <= fineScena + tolleranza);
+  return vicini.length ? Math.min(...vicini) : fineScena;
+}

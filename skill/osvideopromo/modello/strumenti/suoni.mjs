@@ -69,8 +69,11 @@ function volumeMusica(volume, tratti) {
 //   effetti: [{ id, frame (fotogramma del video, 30 fps), volume? (0–1, predefinito 1), durata? (fotogrammi: l'effetto
 //            si taglia lì; senza, suona per intero) }];
 //   durata: secondi della traccia (di norma quella del video); senza, la più lunga tra voce, musica ed effetti;
-//   strumenti: cartella degli strumenti di os-engine da cui leggere i suoni (predefinita quella del motore).
-export async function montaTraccia({ cartella, voce, musica, effetti = [], durata, strumenti } = {}) {
+//   strumenti: cartella degli strumenti di os-engine da cui leggere i suoni (predefinita quella del motore);
+//   avvisa: funzione che riceve gli avvisi (predefinita: una riga «AVVISO: …» sullo stdout).
+// Se la voce parla ancora dopo la fine del brano, la musica sfuma nel suo ultimo secondo, la voce prosegue da sola e
+// arriva l'avviso «La musica finisce prima della voce».
+export async function montaTraccia({ cartella, voce, musica, effetti = [], durata, strumenti, avvisa = (m) => console.log(`AVVISO: ${m}`) } = {}) {
   if (!cartella) throw new Error('montaTraccia: manca la cartella del video');
   const assoluto = (f) => (path.isAbsolute(f) ? f : path.join(cartella, f));
   const ingressi = [];
@@ -125,6 +128,10 @@ export async function montaTraccia({ cartella, voce, musica, effetti = [], durat
   if (brano) {
     const tratti = fileVoce ? trattiVoce(fileVoce, totale) : [];
     const fine = Math.min(totale, brano.lunghezza);
+    const fineVoce = tratti.length ? Math.min(totale, tratti.at(-1)[1]) : 0;
+    if (fineVoce > brano.lunghezza + 0.05) {
+      avvisa(`La musica finisce prima della voce (brano di ${brano.lunghezza.toFixed(1)} s, voce fino a ${fineVoce.toFixed(1)} s): la musica sfuma nel suo ultimo secondo e il resto della voce prosegue senza musica. Per avere la musica fino alla fine, scegli un brano più lungo.`);
+    }
     const uscita = Math.min(USCITA_MUSICA, fine);
     ingressi.push('-i', brano.file);
     filtri.push(`[${n}:a]${stereo},atrim=end=${sec(fine)},volume=eval=frame:volume='${volumeMusica(brano.volume, tratti)}',afade=t=out:st=${sec(fine - uscita)}:d=${sec(uscita)}[musica]`);
