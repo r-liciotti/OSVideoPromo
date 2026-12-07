@@ -1,9 +1,11 @@
 // Render del video con os-engine (o in bozza a metà risoluzione) e anteprima nel browser.
-// Uso: node render.mjs <nome> [--bozza] [--senza-musica] [--senza-cache]
+// Uso: node render.mjs <nome> [--bozza] [--anche-senza-musica | --senza-musica] [--senza-cache]
 //      node render.mjs <nome> --studio   → anteprima nel browser (si chiude con Ctrl+C)
 //      node render.mjs prova             → video di prova della preparazione: <cartella di lavoro>/.osvideopromo/prova.mp4
-// Uscite in video/<nome>/out/: <nome>.mp4 (in bozza <nome>-bozza.mp4) e, se il piano ha la musica, sempre anche
-// <nome>[-bozza]-senza-musica.mp4. --senza-musica: solo la versione senza musica.
+// Uscita in video/<nome>/out/: un solo video, <nome>.mp4 (in bozza <nome>-bozza.mp4), con la musica se il piano ce
+// l'ha. La versione senza musica (gli effetti restano) solo a richiesta dell'utente:
+//   --anche-senza-musica  anche <nome>[-bozza]-senza-musica.mp4, con gli stessi pezzi;
+//   --senza-musica        solo <nome>[-bozza]-senza-musica.mp4.
 // Prima di ogni render rifà la traccia audio (suoni.mjs) da piano.json: musica ({ id } o { file }), effetti
 // ([{ id, frame, volume?, durata? }]) e voce (audio/voce.wav, se c'è).
 // Il video si rende a pezzi con una cache in out/<nome>[-bozza].pezzi (vedi pezzi.mjs): un pezzo con la stessa
@@ -23,6 +25,10 @@ const prova = nome === NOME_PROVA;
 const bozza = args.includes('--bozza');
 const senzaCache = args.includes('--senza-cache') || prova;
 const soloSenzaMusica = args.includes('--senza-musica');
+const ancheSenzaMusica = args.includes('--anche-senza-musica');
+const OPZIONI = ['--bozza', '--senza-cache', '--senza-musica', '--anche-senza-musica', '--studio'];
+const sconosciute = args.slice(1).filter((a) => !OPZIONI.includes(a));
+if (sconosciute.length) esci(`opzione sconosciuta: ${sconosciute.join(' ')} (uso: render.mjs <nome> [--bozza] [--anche-senza-musica | --senza-musica] [--senza-cache] [--studio])`);
 const relativo = (f) => path.relative(RADICE, f).split(path.sep).join('/');
 
 const dir = cartellaDaNome(nome);
@@ -137,11 +143,11 @@ if (!soloSenzaMusica) {
   await traccia({ conMusica: true, durata });
   await rendi({ uscita: `${base}.mp4`, cache });
 }
-if (conMusica) {
+if (conMusica && (soloSenzaMusica || ancheSenzaMusica)) {
   await traccia({ conMusica: false, durata });
   await rendi({ uscita: `${base}-senza-musica.mp4`, cache });
   // la traccia resta quella completa (anteprima, fotogrammi), salvo con --senza-musica
   if (!soloSenzaMusica) await traccia({ conMusica: true, durata });
-} else if (soloSenzaMusica) {
+} else if (soloSenzaMusica || ancheSenzaMusica) {
   console.log('Il piano non ha musica: nessuna versione senza musica da fare.');
 }

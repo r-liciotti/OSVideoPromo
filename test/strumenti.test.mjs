@@ -180,25 +180,31 @@ test('render: video in bozza, e la seconda esecuzione riusa tutti i pezzi', REND
   assert.ok(fs.statSync(path.join(dir, 'out', 'cache-bozza.pezzi')).isDirectory());
 });
 
-test('render: con la musica escono anche la versione senza musica, entrambe con l\'audio', RENDER, () => {
+test('render: con la musica esce un solo video, con la musica; --anche-senza-musica fa anche quello senza', RENDER, () => {
   const dir = videoDiProva('con-musica', 3);
   fs.mkdirSync(path.join(dir, 'audio'), { recursive: true });
   ffmpeg(['-f', 'lavfi', '-i', 'sine=f=220:sample_rate=48000:d=5', '-ar', '48000', '-ac', '2', path.join(dir, 'audio', 'brano.wav')]);
   scriviJson(path.join(dir, 'piano.json'), { ...leggiJson(path.join(dir, 'piano.json')), musica: { file: 'audio/brano.wav' } });
+  const conM = path.join(dir, 'out', 'con-musica-bozza.mp4');
+  const senza = path.join(dir, 'out', 'con-musica-bozza-senza-musica.mp4');
+  // predefinito: un solo video, con la musica
   const r = strumento('render', 'con-musica', '--bozza');
   assert.equal(r.status, 0, r.testo);
-  for (const nome of ['con-musica-bozza.mp4', 'con-musica-bozza-senza-musica.mp4']) {
-    const file = path.join(dir, 'out', nome);
-    assert.ok(fs.existsSync(file), `${nome}\n${r.testo}`);
-    assert.ok(sonda(file).flussi.some((f) => f.codec_type === 'audio'), nome);
-  }
-  // la seconda versione cambia solo l'audio: i pezzi sono quelli della prima
-  assert.match(r.stdout, /senza-musica\.mp4.*pezzi riusati (\d+)\/\1/);
+  assert.ok(fs.existsSync(conM), r.testo);
+  assert.ok(!fs.existsSync(senza), `la versione senza musica si fa solo a richiesta\n${r.testo}`);
+  assert.ok(livelloAudio(conM) > -40, 'video con la musica');
+  // a richiesta: anche la versione senza musica, con i pezzi del primo video (cambia solo l'audio)
+  const a = strumento('render', 'con-musica', '--bozza', '--anche-senza-musica');
+  assert.equal(a.status, 0, a.testo);
+  for (const file of [conM, senza]) assert.ok(sonda(file).flussi.some((f) => f.codec_type === 'audio'), file);
+  assert.match(a.stdout, /senza-musica\.mp4.*pezzi riusati (\d+)\/\1/);
   // la musica (seno a 220 Hz) c'è solo nel video con la musica; quello senza musica è muto (piano senza voce né effetti)
-  const conM = livelloAudio(path.join(dir, 'out', 'con-musica-bozza.mp4'));
-  const senzaM = livelloAudio(path.join(dir, 'out', 'con-musica-bozza-senza-musica.mp4'));
-  assert.ok(conM > -40, `video con la musica: livello medio ${conM} dB`);
-  assert.ok(senzaM < -70, `video senza musica: livello medio ${senzaM} dB`);
+  assert.ok(livelloAudio(conM) > -40, `video con la musica: livello medio ${livelloAudio(conM)} dB`);
+  assert.ok(livelloAudio(senza) < -70, `video senza musica: livello medio ${livelloAudio(senza)} dB`);
+  // un'opzione sbagliata non rende nulla
+  const x = strumento('render', 'con-musica', '--bozza', '--anche-senza');
+  assert.notEqual(x.status, 0);
+  assert.match(x.stderr, /^ERRORE: .*opzione sconosciuta/m);
 });
 
 test('render: senza src/Video.tsx si ferma con un errore chiaro', () => {
