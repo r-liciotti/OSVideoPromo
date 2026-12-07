@@ -303,6 +303,22 @@ test('--login nel modo locale: errore chiaro', async () => {
   assert.match(r.stderr, /^ERRORE: .*online/m);
 });
 
+test('--login non chiede pagine: PAGES vuoto o assente basta per il login, non per la cattura', async () => {
+  const dir = await videoConCattura('cattura-solo-login', { modo: 'online', base: app.base, extra: { PAGES: [] } });
+  assert.doesNotThrow(() => modulo.leggiConfig(CARTELLA, 'cattura-solo-login', { soloLogin: true }));
+  assert.throws(() => modulo.leggiConfig(CARTELLA, 'cattura-solo-login'), /PAGES/);
+  // login() arriva ad aprire Chrome (qui un lanciatore finto che si ferma subito): la configurazione è stata accettata
+  const fermo = new Error('lanciato');
+  await assert.rejects(modulo.login({ cartella: CARTELLA, nome: 'cattura-solo-login', lancia: async () => { throw fermo; }, log: () => {} }), (e) => e === fermo);
+  const senza = JSON.parse(fs.readFileSync(path.join(dir, 'cattura.json'), 'utf8'));
+  delete senza.PAGES;
+  fs.writeFileSync(path.join(dir, 'cattura.json'), JSON.stringify(senza));
+  assert.doesNotThrow(() => modulo.leggiConfig(CARTELLA, 'cattura-solo-login', { soloLogin: true }));
+  const r = await strumento('cattura', 'cattura-solo-login');
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr, /^ERRORE: .*PAGES/m);
+});
+
 test('cattura.json mancante o con il modo sbagliato: errore chiaro', async () => {
   assert.equal((await strumento('nuovo-video', 'senza-config')).status, 0);
   const r = await strumento('cattura', 'senza-config');

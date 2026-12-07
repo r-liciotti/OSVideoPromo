@@ -65,7 +65,8 @@ export function indirizzo(base, percorso) {
 
 // ───────────── cattura.json ─────────────
 
-export function leggiConfig(cartella, nome) {
+// soloLogin: per `--login` le pagine non servono (si fa solo l'accesso), quindi «PAGES» può mancare o essere vuoto.
+export function leggiConfig(cartella, nome, { soloLogin = false } = {}) {
   if (!nome || !NOME.test(nome)) throw new ErroreCattura(`nome del video non valido: "${nome ?? ''}" (solo minuscole, numeri e trattini)`);
   const dir = path.join(cartella, 'video', nome);
   const file = path.join(dir, 'cattura.json');
@@ -79,7 +80,8 @@ export function leggiConfig(cartella, nome) {
   const sbagliato = (msg) => new ErroreCattura(`cattura.json: ${msg}`);
   if (config.modo !== 'locale' && config.modo !== 'online') throw sbagliato(`«modo» deve essere "locale" o "online" (trovato ${JSON.stringify(config.modo)})`);
   if (typeof config.BASE !== 'string' || !/^https?:\/\//i.test(config.BASE)) throw sbagliato('«BASE» deve essere l\'indirizzo dell\'app (http://… o https://…)');
-  if (!Array.isArray(config.PAGES) || config.PAGES.length === 0) throw sbagliato('«PAGES» deve elencare almeno una pagina');
+  if (soloLogin && config.PAGES === undefined) config.PAGES = [];
+  if (!Array.isArray(config.PAGES) || (!soloLogin && config.PAGES.length === 0)) throw sbagliato('«PAGES» deve elencare almeno una pagina');
   for (const pg of config.PAGES) {
     if (typeof pg.name !== 'string' || !NOME_FILE.test(pg.name)) throw sbagliato(`nome di pagina non valido: ${JSON.stringify(pg.name)} (lettere, numeri, - e _)`);
     if (typeof pg.path !== 'string') throw sbagliato(`la pagina «${pg.name}» non ha «path»`);
@@ -394,7 +396,7 @@ async function lanciaFinestra(opzioni) {
 // qui non si scrive niente nella pagina. Quando compare il selettore «pronto» (fino a 10 minuti) si salvano i cookie
 // di sessione, si chiude e si stampa «Accesso fatto».
 export async function login({ cartella = RADICE, nome, lancia = lanciaFinestra, log = console.log, attesaMs = ATTESA_LOGIN_MS }) {
-  const { config } = leggiConfig(cartella, nome);
+  const { config } = leggiConfig(cartella, nome, { soloLogin: true });
   if (config.modo !== 'online') throw new ErroreCattura('il login serve solo nel modo online: in cattura.json «modo» è "locale"');
   const profilo = path.join(cartella, 'profilo-chrome');
   fs.mkdirSync(profilo, { recursive: true });
