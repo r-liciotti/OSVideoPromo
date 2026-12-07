@@ -34,8 +34,19 @@ export const ATTESA_LOGIN_MS = 10 * 60 * 1000;
 // Dopo il caricamento, quanto si aspetta il selettore «pronto» prima di dire che la sessione è scaduta.
 const ATTESA_PRONTO_MS = 5000;
 // Cookie di sessione (senza scadenza) del login, salvati nel profilo: Chrome non li conserva alla chiusura,
-// la cattura senza finestra li rimette. Restano nella cartella del profilo, come gli altri cookie.
+// la cattura senza finestra li rimette. Restano nella cartella del profilo, come gli altri cookie, leggibili solo
+// dal proprietario (0600); si cancellano quando la sessione scade e all'inizio di ogni --login.
 export const FILE_SESSIONE = 'sessione-osvideopromo.json';
+
+const fileSessione = (profilo) => path.join(profilo, FILE_SESSIONE);
+const cancellaSessione = (profilo) => fs.rmSync(fileSessione(profilo), { force: true });
+// Scrive il file della sessione a 0600. `mode` vale solo per un file nuovo: per uno che c'è già si fa anche chmod
+// (su Windows chmod non tocca i permessi NTFS: lì protegge la cartella dell'utente).
+function scriviSessione(profilo, cookie) {
+  const file = fileSessione(profilo);
+  fs.writeFileSync(file, JSON.stringify(cookie), { mode: 0o600 });
+  fs.chmodSync(file, 0o600);
+}
 const VIEWPORT_PREDEFINITO = { width: 1920, height: 1080, deviceScaleFactor: 2 };
 const NOME_FILE = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
 
@@ -145,21 +156,26 @@ const riquadro = (el) =>
 
 // Modo online: dopo il caricamento la pagina deve essere quella dei collegati. Se l'app ha rimandato alla pagina di
 // accesso, o il selettore «pronto» non compare, la sessione è scaduta.
-async function controllaAccesso(page, config, nome) {
+// Sessione scaduta: i cookie salvati non valgono più e non si rimettono alla prossima cattura.
+async function controllaAccesso(page, config, nome, profilo) {
+  const scaduta = () => {
+    cancellaSessione(profilo);
+    return new ErroreCattura(messaggioScaduto(nome));
+  };
   const attuale = new URL(page.url());
   const accesso = new URL(indirizzo(config.BASE, config.login.url));
   const sullaPaginaDiAccesso = attuale.origin === accesso.origin && attuale.pathname.replace(/\/+$/, '') === accesso.pathname.replace(/\/+$/, '');
-  if (sullaPaginaDiAccesso) throw new ErroreCattura(messaggioScaduto(nome));
+  if (sullaPaginaDiAccesso) throw scaduta();
   try {
     await page.waitForSelector(config.login.pronto, { timeout: ATTESA_PRONTO_MS });
   } catch {
-    throw new ErroreCattura(messaggioScaduto(nome));
+    throw scaduta();
   }
 }
 
 // Cookie di sessione salvati da --login: rimessi nel Chrome senza finestra.
 async function ripristinaSessione(browser, profilo) {
-  const file = path.join(profilo, FILE_SESSIONE);
+  const file = fileSessione(profilo);
   if (!fs.existsSync(file)) return;
   let cookie;
   try {
@@ -217,9 +233,19 @@ export async function cattura({ cartella = RADICE, nome, lancia = (o) => puppete
         await page.screenshot({ path: path.join(dirScatti, file), ...opzioni });
         prodotti.push(file);
       };
-      // dati personali nel testo visibile della pagina, dopo le sostituzioni
+      // dati personali nel testo visibile della pagina, dopo le sostituzioni, più i valori dei campi dei moduli
+      // (input e textarea visibili): innerText non li contiene, ma la schermata sì. Password, campi nascosti, caselle
+      // e pulsanti esclusi.
       const controllaTesto = async (pagina, schermata) => {
-        const testo = await page.evaluate(() => document.body?.innerText ?? '');
+        const testo = await page.evaluate(() => {
+          const esclusi = new Set(['password', 'hidden', 'checkbox', 'radio', 'submit', 'button', 'reset', 'image', 'file']);
+          const valori = [...document.querySelectorAll('input, textarea')]
+            .filter((el) => !(el.tagName === 'INPUT' && esclusi.has(el.type)))
+            .filter((el) => el.checkVisibility?.() ?? true)
+            .map((el) => el.value)
+            .filter(Boolean);
+          return [document.body?.innerText ?? '', ...valori].join('\n');
+        });
         for (const d of trovaDatiSensibili(testo)) {
           if (!daControllare.some((x) => x.pagina === pagina && x.tipo === d.tipo && x.valore === d.valore)) daControllare.push({ pagina, schermata, ...d });
         }
@@ -228,7 +254,7 @@ export async function cattura({ cartella = RADICE, nome, lancia = (o) => puppete
       for (const pg of config.PAGES) {
         const regole = [...(config.sostituisci ?? []), ...(pg.sostituisci ?? [])];
         await page.goto(indirizzo(config.BASE, pg.path), { waitUntil: 'networkidle0' });
-        if (online) await controllaAccesso(page, config, nome);
+        if (online) await controllaAccesso(page, config, nome, profilo);
         await assesta();
         if (pg.waitMs) await pausa(pg.waitMs);
         await sostituisci(page, regole);
@@ -372,6 +398,7 @@ export async function login({ cartella = RADICE, nome, lancia = lanciaFinestra, 
   if (config.modo !== 'online') throw new ErroreCattura('il login serve solo nel modo online: in cattura.json «modo» è "locale"');
   const profilo = path.join(cartella, 'profilo-chrome');
   fs.mkdirSync(profilo, { recursive: true });
+  cancellaSessione(profilo); // i cookie di un login precedente non valgono per questo
   const browser = await lancia({
     executablePath: percorsoChromeFinestra(cartella),
     headless: false,
@@ -399,7 +426,7 @@ export async function login({ cartella = RADICE, nome, lancia = lanciaFinestra, 
     }
     // cookie senza scadenza (di sessione): Chrome li perde alla chiusura, la cattura li rimette
     const sessione = (await browser.cookies()).filter((c) => c.session || c.expires === -1);
-    fs.writeFileSync(path.join(profilo, FILE_SESSIONE), JSON.stringify(sessione));
+    scriviSessione(profilo, sessione);
     finito = true;
     log('Accesso fatto');
   } finally {

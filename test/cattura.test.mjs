@@ -191,6 +191,24 @@ test('dati reali rimasti: email e IBAN nel rapporto «da controllare» con tipo 
   assert.match(r.stdout, /da controllare/);
 });
 
+test('dati reali nei campi dei moduli (input e textarea): segnalati «da controllare»', async () => {
+  const dir = await videoConCattura('cattura-modulo', {
+    modo: 'locale',
+    base: appLibera.base,
+    extra: { PAGES: [{ name: 'modulo', path: '/modulo', boxes: [], cutouts: [] }] },
+  });
+  const r = await strumento('cattura', 'cattura-modulo');
+  assert.equal(r.status, 0, r.testo);
+  const rapporto = fs.readFileSync(path.join(dir, 'out', 'qa', 'cattura.md'), 'utf8');
+  const righe = rapporto.split('\n');
+  for (const tipo of ['email', 'IBAN']) {
+    const riga = righe.find((l) => l.includes('modulo') && l.includes(tipo));
+    assert.ok(riga, `manca ${tipo} del modulo nel rapporto:\n${rapporto}`);
+    assert.match(riga, /da controllare/);
+  }
+  assert.ok(!rapporto.includes('segreta'), 'le password non si leggono');
+});
+
 test('trovaDatiSensibili: email, telefono italiano, IBAN, codice fiscale; non scambia cifre e date', () => {
   const tipi = (testo) => modulo.trovaDatiSensibili(testo).map((d) => d.tipo);
   assert.deepEqual(tipi('scrivi a anna.bianchi@ditta.com'), ['email']);
@@ -232,11 +250,50 @@ test('--login con un Chrome finto: apre il profilo giusto sulla pagina di access
   assert.equal(opzioniLancio.headless, false);
   assert.equal(opzioniLancio.executablePath, percorsoChromeFinestra(CARTELLA));
   assert.ok(righe.includes('Accesso fatto'), righe.join('\n'));
+  const fileSessione = path.join(PROFILO, modulo.FILE_SESSIONE);
+  assert.ok(fs.existsSync(fileSessione), 'cookie di sessione salvati');
+  if (process.platform !== 'win32') assert.equal(fs.statSync(fileSessione).mode & 0o777, 0o600, 'solo il proprietario legge il file della sessione');
 
   // il cookie dell'app è di sessione (senza scadenza): la cattura senza finestra lo ritrova lo stesso
   const r = await strumento('cattura', 'cattura-login');
   assert.equal(r.status, 0, r.testo);
   assert.ok(fs.existsSync(path.join(LIVE(dirVideo('cattura-login')), 'dettaglio-full.png')));
+});
+
+test('file della sessione: sparisce con «Accesso scaduto», torna con un nuovo --login (sempre 0600)', async () => {
+  fs.rmSync(PROFILO, { recursive: true, force: true });
+  await videoConCattura('cattura-sessione', { modo: 'online', base: app.base });
+  const fileSessione = path.join(PROFILO, modulo.FILE_SESSIONE);
+  // sessione salvata ma non più valida sul server: valore vecchio, permessi larghi
+  fs.mkdirSync(PROFILO, { recursive: true });
+  fs.writeFileSync(fileSessione, JSON.stringify([{ name: 'sessione', value: 'vecchia', domain: '127.0.0.1', path: '/', session: true, expires: -1 }]), { mode: 0o644 });
+  const r = await strumento('cattura', 'cattura-sessione');
+  assert.notEqual(r.status, 0);
+  assert.ok(r.stderr.includes(MESSAGGIO_SCADUTO('cattura-sessione')), r.testo);
+  assert.ok(!fs.existsSync(fileSessione), 'il file della sessione scaduta va cancellato');
+
+  // un file rimasto da prima (permessi larghi) non sopravvive al nuovo login: si riscrive a 0600
+  fs.writeFileSync(fileSessione, '[]', { mode: 0o644 });
+  if (process.platform !== 'win32') fs.chmodSync(fileSessione, 0o644);
+  const lancia = async (opzioni) => {
+    const browser = await puppeteer.launch({ ...opzioni, executablePath: percorsoChrome(), headless: 'shell' });
+    (async () => {
+      for (let i = 0; i < 100; i++) {
+        const accesso = (await browser.pages().catch(() => [])).find((p) => p.url().endsWith('/login'));
+        if (accesso) {
+          await accesso.waitForSelector('#entra');
+          await accesso.click('#entra');
+          return;
+        }
+        await new Promise((r) => setTimeout(r, 100));
+      }
+    })().catch(() => {});
+    return browser;
+  };
+  await modulo.login({ cartella: CARTELLA, nome: 'cattura-sessione', lancia, log: () => {} });
+  assert.ok(fs.existsSync(fileSessione));
+  assert.match(fs.readFileSync(fileSessione, 'utf8'), /valida/);
+  if (process.platform !== 'win32') assert.equal(fs.statSync(fileSessione).mode & 0o777, 0o600);
 });
 
 test('--login nel modo locale: errore chiaro', async () => {

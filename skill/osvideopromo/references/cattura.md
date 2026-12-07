@@ -95,6 +95,8 @@ Colori e font si leggono anche dal sorgente del progetto.
 chat, non si usano: gli si chiede di scriverle lui nella finestra di Chrome. Lo stesso per codici di verifica e
 domande di sicurezza. Il profilo (`profilo-chrome/`, compreso `sessione-osvideopromo.json` con i cookie di
 sessione) contiene l'accesso dell'utente: Claude non lo apre, non lo legge e non lo copia altrove.
+La cartella `profilo-chrome/` contiene l'accesso all'app: non va mai copiata, condivisa o consegnata (né nei video,
+né negli archivi, né ad altre persone).
 
 Se la finestra non si apre («Chrome con finestra non trovato»), la preparazione non l'ha scaricato: si rifà
 `node prepara.mjs`; se non si scarica, la cattura online non è disponibile e lo si dice all'utente.

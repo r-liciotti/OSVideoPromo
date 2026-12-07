@@ -40,6 +40,14 @@ const PAGINE = {
       <p>Conto: IT60 X054 2811 1010 0000 0123 456</p>
       <table><tbody><tr><td>Riga 1</td></tr><tr><td>Riga 2</td></tr></tbody></table>
     </main>`),
+  // modulo di modifica: i dati veri stanno solo nei valori dei campi, non nel testo della pagina
+  '/modulo': () =>
+    pagina('Modifica cliente', `${intestazione}<main>
+      <h2>Modifica cliente</h2>
+      <input id="email" value="mario.rossi@esempio.it">
+      <textarea id="note">IT60X0542811101000000123456</textarea>
+      <input type="password" value="segreta">
+    </main>`),
 };
 
 const login = () =>
