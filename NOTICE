@@ -80,8 +80,8 @@ File derivati (da aggiornare a ogni file copiato o adattato: file, origine, cosa
                                nomi restano; i nomi si copiano separati da virgola e spazio
   - styles.css          da gallery/styles.css     tolte le regole di social, vetrina e cambio lingua; commenti in italiano
   - api/library.json    da gallery/api/library.json   124 schede, 150 varianti; tenuti nome, categoria, etichette, varianti e
-                               indirizzo del video (senza «?v=»); la descrizione in inglese viene da translations.js
-                               (cardsEn, stylesEn); tolti i testi cinesi, i riferimenti alle schede dell'autore e le date
+                               indirizzo del video (senza «?v=»); la descrizione originale in inglese (da translations.js,
+                               cardsEn e stylesEn) è tradotta in italiano per questo progetto; tolti i testi cinesi, i riferimenti alle schede dell'autore e le date
   - logo-mark.svg, logo-mark-reverse.svg   da gallery/   identici
   - scarica.mjs         da gallery/assemble-media.py e fetch-media.sh   riscritto in Node (stessa regola dei doppioni: lo zip
                                per primo, poi i singoli caricati dopo lo zip); in più l'indice con SHA-256 e lo scarico dalla
