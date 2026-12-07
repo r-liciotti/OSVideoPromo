@@ -6,7 +6,9 @@
 //   node strumenti/finestra.mjs --elenco [--app "Google Chrome"]     finestre aperte di quell'app (id, titolo, misure)
 // Trova la finestra con uno script Swift (CGWindowListCopyWindowInfo: app = proprietario, titolo = nome della
 // finestra, cioè il titolo della scheda), la scatta con `screencapture -x -o -l <id>` (senza suono, senza ombra,
-// anche se Chrome non è davanti) in video/<nome>/public/textures/grezze/<file>, stampa le misure in pixel e la scala.
+// anche se Chrome non è davanti) in video/<nome>/out/grezze/<file>, stampa le misure in pixel e la scala.
+// Le schermate grezze hanno i dati veri, non mascherati: stanno fuori da public/ (che entra nel video) e si cancellano
+// dopo la pulizia (references/cattura.md, §6).
 // Se la scala non è 2 (finestra su uno schermo non Retina) avvisa: si sposta la finestra sullo schermo Retina e si rifà.
 // Solo Mac. Su Windows: schermate fatte dall'utente (references/cattura.md, §6).
 // Il terminale da cui gira Claude deve avere il permesso «Registrazione schermo» (Impostazioni di Sistema → Privacy):
@@ -97,6 +99,9 @@ export function scegliFinestra(finestre, { app, titolo }) {
   return trovate[0];
 }
 
+// Schermata grezza: video/<nome>/out/grezze/<file>, fuori da public/ (public/ entra nel video e nell'impronta dei pezzi).
+export const percorsoGrezza = (cartella, nome, file) => path.join(cartella, 'video', nome, 'out', 'grezze', file);
+
 export const scala = ({ larghezzaPx, larghezzaPunti }) => (larghezzaPunti > 0 ? Math.round((larghezzaPx / larghezzaPunti) * 100) / 100 : 0);
 
 export const avvisoRetina = (s) =>
@@ -128,7 +133,7 @@ export function scattaFinestra({ cartella = RADICE, nome, titolo, file, app = AP
   const dirVideo = path.join(cartella, 'video', nome);
   if (!fs.existsSync(dirVideo)) throw new ErroreFinestra(`il video ${nome} non esiste: crealo con nuovo-video.mjs ${nome}`);
   const finestra = scegliFinestra(finestreDelMac(), { app, titolo });
-  const uscita = path.join(dirVideo, 'public', 'textures', 'grezze', file);
+  const uscita = percorsoGrezza(cartella, nome, file);
   fs.mkdirSync(path.dirname(uscita), { recursive: true });
   const provvisorio = `${uscita}.parziale.png`;
   const r = spawnSync('screencapture', ['-x', '-o', '-l', String(finestra.id), provvisorio], { encoding: 'utf8' });
@@ -140,6 +145,7 @@ export function scattaFinestra({ cartella = RADICE, nome, titolo, file, app = AP
   const { larghezza, altezza } = misurePng(uscita);
   const s = scala({ larghezzaPx: larghezza, larghezzaPunti: finestra.larghezza });
   log(`Scattata «${finestra.titolo}»: ${path.relative(cartella, uscita).split(path.sep).join('/')} (${larghezza}×${altezza} px, scala ${s}x)`);
+  log('Schermata grezza con i dati veri: pulita e mascherata va in public/textures/live/; questa si cancella dopo la pulizia.');
   const avviso = avvisoRetina(s);
   if (avviso) log(`AVVISO: ${avviso}`);
   return { file: uscita, larghezza, altezza, scala: s };

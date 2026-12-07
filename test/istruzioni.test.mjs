@@ -211,3 +211,10 @@ test('SKILL.md: gli strumenti sono uguali su Mac e Windows, tranne finestra.mjs 
   assert.ok(riga, 'SKILL.md: manca la riga degli strumenti');
   assert.match(riga, /tranne `finestra\.mjs` \(solo Mac\)/);
 });
+
+test('cattura.md §6: grezze fuori da public/ e da cancellare, controllo obbligatorio dei dati personali con get_page_text', () => {
+  const testo = leggi(path.join(SKILL, 'references', 'cattura.md'));
+  const s6 = testo.slice(testo.indexOf('## 6.'));
+  for (const t of ['out/grezze/', 'si cancellano', 'get_page_text', 'controlla-testo.mjs', 'obbligatorio', 'spec.md']) assert.ok(s6.includes(t), `cattura.md §6: manca ${t}`);
+  for (const f of fileMd()) assert.ok(!leggi(f).includes('public/textures/grezze'), `${nome(f)}: grezze ancora in public/`);
+});

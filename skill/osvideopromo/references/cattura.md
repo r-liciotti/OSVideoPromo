@@ -158,7 +158,7 @@ l'accesso dai browser automatici, cioè sia Chrome for Testing di `cattura.mjs -
 di sviluppo. Allora si usa il Chrome vero dell'utente, dove è già collegato, e si scattano le sue finestre.
 
 **Solo Mac, per ora.** Su Windows lo si dice all'utente e si usano le schermate fatte da lui (a finestra intera, su
-uno schermo ad alta risoluzione), con la pulizia e il mascheramento dei punti 6-7.
+uno schermo ad alta risoluzione), con il controllo dei dati personali del punto 4 e la pulizia e il mascheramento dei punti 7-8.
 
 1. **Chrome dell'utente con Claude in Chrome.** Claude guida il Chrome dell'utente con l'estensione Claude in Chrome
    (strumenti `mcp__claude-in-chrome__*`): apre le pagine, sceglie le schede dell'app. Il login lo ha già fatto
@@ -167,16 +167,25 @@ uno schermo ad alta risoluzione), con la pulizia e il mascheramento dei punti 6-
    JavaScript nella pagina: `devicePixelRatio === 2`. Con 1 le schermate escono a metà risoluzione.
 3. **Lo scatto.** `node strumenti/finestra.mjs <nome> --titolo "<parte del titolo della scheda>" --file
    <nn-nome>.png`: trova la finestra di Chrome con quel titolo (script Swift con `CGWindowListCopyWindowInfo`),
-   la scatta con `screencapture -x -o -l <id>` in `video/<nome>/public/textures/grezze/`, stampa le misure e avvisa
+   la scatta con `screencapture -x -o -l <id>` in `video/<nome>/out/grezze/` (fuori da `public/`, che entra nel
+   video: le grezze hanno i dati veri), stampa le misure e avvisa
    «schermo non Retina» se la scala non è 2x. Su un MacBook 1792×1120 la finestra intera esce a 3584×2240 anche se
    Chrome non è davanti. `node strumenti/finestra.mjs --elenco` mostra le finestre di Chrome con i loro titoli. Il
    terminale deve avere il permesso «Registrazione schermo» (senza, i titoli sono vuoti).
-4. **Mouse fuori dalla pagina** prima di ogni scatto: si porta il puntatore in una zona vuota (fuori dalla finestra
+4. **Controllo dei dati personali, obbligatorio prima di ogni scatto.** Qui le schermate non passano da
+   `cattura.mjs`, che cerca da sola i dati personali: lo si fa a mano, ogni volta. Si legge il testo della pagina
+   con Claude in Chrome (`get_page_text`) e lo si passa, senza salvarlo in un file, a
+   `node strumenti/controlla-testo.mjs <<'FINE_TESTO'` … `FINE_TESTO` (stesse ricerche di `cattura.mjs`: email,
+   telefoni, IBAN, codici fiscali). Con «Nessun dato personale trovato.» si scatta; con righe «DA CONTROLLARE: …»
+   (codice 2) si cambia pagina o stato, oppure si toglie quella zona con il ritaglio o il mascheramento del punto 8.
+   L'esito di ogni pagina (pulita, oppure cosa è stato trovato e come è stato tolto) si annota in `spec.md`.
+   Il controllo legge solo il testo: nomi di persone, indirizzi e immagini restano da guardare a occhio.
+5. **Mouse fuori dalla pagina** prima di ogni scatto: si porta il puntatore in una zona vuota (fuori dalla finestra
    o su un margine), altrimenti il cursore resta nella schermata.
-5. **Una pagina, uno stato, uno scatto.** Si nomina il file con un numero e ciò che mostra davvero
+6. **Una pagina, uno stato, uno scatto.** Si nomina il file con un numero e ciò che mostra davvero
    (`03-domande.png`). Prima di scrivere le didascalie si guarda ogni schermata: un nome può essere sbagliato (una
    cattura chiamata «Retrò» mostrava il template Bold).
-6. **Pulizia degli elementi dell'estensione.** Ogni schermata porta:
+7. **Pulizia degli elementi dell'estensione.** Ogni schermata porta:
    - il **bordo arancione** intorno alla pagina, con un alone che entra di circa 85 px CSS;
    - il riquadro **«Claude sta lavorando qui»** in alto al centro;
    - la barra **«"Claude" ha iniziato il debug del browser»** sotto la barra degli indirizzi.
@@ -184,13 +193,14 @@ uno schermo ad alta risoluzione), con la pulizia e il mascheramento dei punti 6-
    Si tolgono con **un ritaglio uguale per tutte le schermate** (per esempio x 220-1720, y 120-1020 in px CSS, cioè
    il doppio in pixel), che toglie anche le barre di Shopify e il titolo della finestra; oppure si copre la zona con
    il colore del fondo. Lo stesso ritaglio per tutte tiene coerenti le inquadrature. Le schermate pulite vanno in
-   `public/textures/live/`; quelle grezze restano in `grezze/` e non si consegnano. Il ritaglio lo fa uno script
+   `public/textures/live/`; quelle grezze (in `out/grezze/`) non si consegnano e si cancellano appena le pulite
+   sono pronte e controllate. Il ritaglio lo fa uno script
    Node del video con l'FFmpeg di os-engine (`crop`, `drawbox`; non c'è `boxblur`, c'è `gblur`), da poter rifare.
-7. **Mascheramento dei dati.** Nome del negozio, etichette di prova («TEST…», «Proviamo»), ordini, dati personali:
+8. **Mascheramento dei dati.** Nome del negozio, etichette di prova («TEST…», «Proviamo»), ordini, dati personali:
    si **taglia fuori** la zona con il ritaglio o si inquadra una parte della pagina che non li contiene. La sfocatura
    è l'ultima scelta: nel video si legge come una macchia, cioè come censura. Si annota in `spec.md` ogni dato
    tolto e come.
-8. **Mai salvare modifiche nell'app.** Per mostrare uno stato (un tema, un'anteprima) si usa l'anteprima e poi si
+9. **Mai salvare modifiche nell'app.** Per mostrare uno stato (un tema, un'anteprima) si usa l'anteprima e poi si
    annulla: niente «Salva», niente pubblicazioni, niente dati nuovi nel negozio dell'utente.
-9. **Niente `live-layout.json`.** Le coordinate degli elementi (riquadri, punti d'arrivo, ritagli) si misurano sulle
+10. **Niente `live-layout.json`.** Le coordinate degli elementi (riquadri, punti d'arrivo, ritagli) si misurano sulle
    PNG pulite (in pixel, poi diviso 2 per le coordinate CSS) e si scrivono in `spec.md` o in un file del video.

@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
@@ -80,10 +81,68 @@ test('fuori dal Mac: errore che rimanda alle schermate fatte dall\'utente', { sk
   assert.match(r.stderr, /^ERRORE: .*solo sul Mac.*schermate/m);
 });
 
-test('sul Mac: un titolo che non c\'è non scatta nulla e lo dice', { skip: process.platform !== 'darwin' ? 'solo sul Mac' : false, timeout: 120_000 }, () => {
+test('percorsoGrezza: le schermate grezze (dati veri, non mascherati) vanno in out/grezze/, fuori da public/', () => {
+  const p = m.percorsoGrezza(CARTELLA, 'negozio', '01-home.png');
+  assert.equal(p, path.join(CARTELLA, 'video', 'negozio', 'out', 'grezze', '01-home.png'));
+  assert.ok(!p.split(path.sep).includes('public'), 'public/ entra nel video e nell\'impronta dei pezzi');
+});
+
+// Permesso «Registrazione schermo» del terminale (lo stesso che usa lo strumento): senza, i titoli delle finestre sono
+// vuoti e la prova passerebbe per il motivo sbagliato. → null se c'è, altrimenti il motivo per saltare la prova.
+function senzaPermessoSchermo() {
+  if (process.platform !== 'darwin') return 'solo sul Mac';
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'osvideopromo-permesso-'));
+  try {
+    const script = path.join(dir, 'permesso.swift');
+    fs.writeFileSync(script, 'import CoreGraphics\nprint(CGPreflightScreenCaptureAccess())\n');
+    const r = spawnSync('swift', [script], { encoding: 'utf8', timeout: 90_000 });
+    if (r.error || r.status !== 0) return 'swift non disponibile (strumenti da riga di comando di Xcode)';
+    return r.stdout.trim() === 'true' ? null : 'il terminale non ha il permesso «Registrazione schermo»: i titoli delle finestre sarebbero vuoti';
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+test('sul Mac, con il permesso «Registrazione schermo»: un titolo che non c\'è non scatta nulla e lo dice', { timeout: 240_000 }, (t) => {
+  const motivo = senzaPermessoSchermo();
+  if (motivo) return t.skip(motivo);
   assert.equal(spawnSync(process.execPath, [path.join(CARTELLA, 'strumenti', 'nuovo-video.mjs'), 'finestra-prova'], { cwd: CARTELLA }).status, 0);
   const r = lancia('finestra-prova', '--titolo', 'nessuna-finestra-con-questo-titolo-7d1c', '--file', 'x.png');
   assert.notEqual(r.status, 0, r.testo);
-  assert.match(r.stderr, /^ERRORE: .*(nessuna finestra|swift)/im);
-  assert.ok(!fs.existsSync(path.join(CARTELLA, 'video', 'finestra-prova', 'public', 'textures', 'grezze', 'x.png')));
+  assert.match(r.stderr, /^ERRORE: .*nessuna finestra/im);
+  assert.ok(!fs.existsSync(m.percorsoGrezza(CARTELLA, 'finestra-prova', 'x.png')));
+});
+
+// ───────────── controllo dei dati personali nel testo della pagina ─────────────
+
+const controlla = (testo, ...argomenti) => {
+  const r = spawnSync(process.execPath, [path.join(CARTELLA, 'strumenti', 'controlla-testo.mjs'), ...argomenti], { cwd: CARTELLA, encoding: 'utf8', input: testo });
+  return { status: r.status, stdout: r.stdout, stderr: r.stderr, testo: `${r.stdout}\n${r.stderr}` };
+};
+
+test('controlla-testo: stesse ricerche di cattura.mjs (una sola funzione, in dati-personali.mjs)', async () => {
+  const dati = await import(pathToFileURL(path.join(CARTELLA, 'strumenti', 'dati-personali.mjs')).href);
+  const cattura = await import(pathToFileURL(path.join(CARTELLA, 'strumenti', 'cattura.mjs')).href);
+  assert.equal(cattura.trovaDatiSensibili, dati.trovaDatiSensibili);
+});
+
+test('controlla-testo: email, telefono, IBAN e codice fiscale dal testo della pagina (stdin) → DA CONTROLLARE, mascherati, codice 2', () => {
+  const testo = 'Ordine #1042 del 12/03/2024\nCliente: mario.rossi@esempio.it, tel. 333 123 4567\nIBAN IT60X0542811101000000123456\nCF RSSMRA80A01H501U';
+  const r = controlla(testo);
+  assert.equal(r.status, 2, r.testo);
+  for (const tipo of ['email', 'telefono', 'IBAN', 'codice fiscale']) assert.match(r.stdout, new RegExp(`^DA CONTROLLARE: ${tipo}`, 'm'));
+  // il rapporto non ripete i dati per intero
+  for (const dato of ['mario.rossi@esempio.it', '333 123 4567', 'IT60X0542811101000000123456', 'RSSMRA80A01H501U']) assert.ok(!r.stdout.includes(dato), dato);
+});
+
+test('controlla-testo: testo pulito → «Nessun dato personale trovato», codice 0; anche da file', () => {
+  const r = controlla('Tema Bold, 3 sezioni, prezzo 29,00 € dal 12/03/2024');
+  assert.equal(r.status, 0, r.testo);
+  assert.match(r.stdout, /^Nessun dato personale trovato/m);
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'osvideopromo-testo-')), 'pagina.txt');
+  fs.writeFileSync(file, 'scrivi a info@negozio.it');
+  const f = controlla('', file);
+  assert.equal(f.status, 2, f.testo);
+  assert.match(f.stdout, /^DA CONTROLLARE: email/m);
+  fs.rmSync(path.dirname(file), { recursive: true, force: true });
 });

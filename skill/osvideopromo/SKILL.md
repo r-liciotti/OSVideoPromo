@@ -393,7 +393,8 @@ Gli strumenti, in `strumenti/` della cartella di lavoro:
 |---|---|
 | `nuovo-video.mjs <nome> [--modello inkpress\|vuoto] [--voce]` | crea `video/<nome>/` (vuoto o dal modello Ink Press; `--voce` solo con il modello vuoto) |
 | `cattura.mjs <nome> [--login]` | schermate, ritagli e `live-layout.json` da `cattura.json` (`references/cattura.md`); usa `chrome.mjs` per trovare il Chrome con finestra |
-| `finestra.mjs <nome> --titolo "…" --file <nn-nome>.png` (`--elenco`) | solo Mac, modo «browser dell'utente»: scatta una finestra del Chrome dell'utente in `public/textures/grezze/`, dice la scala e avvisa se non è 2x (`references/cattura.md`, §6) |
+| `finestra.mjs <nome> --titolo "…" --file <nn-nome>.png` (`--elenco`) | solo Mac, modo «browser dell'utente»: scatta una finestra del Chrome dell'utente in `out/grezze/` (fuori da `public/`: dati veri, da cancellare dopo la pulizia), dice la scala e avvisa se non è 2x (`references/cattura.md`, §6) |
+| `controlla-testo.mjs [file]` (testo da stdin) | modo «browser dell'utente», obbligatorio prima di ogni scatto: cerca email, telefoni, IBAN e codici fiscali nel testo della pagina letto con `get_page_text`; «DA CONTROLLARE: …» e codice 2 se ne trova (stesse ricerche di `cattura.mjs`, in `dati-personali.mjs`) |
 | `fotogrammi.mjs <nome> [--scene S01,S03] [--frame 0 120 …] [--singoli] [--tag nome]` | fogli di controllo in `out/qa/<tag>/` (6 istanti per foglio) e, con `--singoli`, i fotogrammi a 1920×1080 |
 | `render.mjs <nome> [--bozza] [--anche-senza-musica \| --senza-musica] [--senza-cache]` | un solo video, `<nome>.mp4`; la versione senza musica solo a richiesta (`--anche-senza-musica`: anche quella; `--senza-musica`: solo quella); render a pezzi con cache (`pezzi.mjs`); `--studio` per l'anteprima nel browser (si chiude con Ctrl+C) |
 | `suoni.mjs` | non si lancia: mescola voce, musica ed effetti del piano in `public/audio/traccia.wav` (lo usano `render.mjs` e `monta-audio.mjs`) |
@@ -402,7 +403,7 @@ Gli strumenti, in `strumenti/` della cartella di lavoro:
 | `scarica-audio.mjs <nome>` | scarica gli audio HeyGen di `audio/heygen.json` |
 | `monta-audio.mjs <nome> [--prova]` | monta la voce e scrive `timeline.json` (con `--prova`, silenzio della durata stimata) |
 | `galleria.mjs [--porta 4178] [--no-apri]` | apre la galleria delle anteprime nel browser |
-| `_comune.mjs`, `chrome.mjs`, `pezzi.mjs`, `uv.mjs` | funzioni condivise degli strumenti: non si lanciano |
+| `_comune.mjs`, `chrome.mjs`, `dati-personali.mjs`, `pezzi.mjs`, `uv.mjs` | funzioni condivise degli strumenti: non si lanciano |
 
 In errore ogni strumento scrive una riga «ERRORE: …» ed esce con codice 1: si legge il motivo, si corregge e si
 rilancia. All'utente si dice cosa non va in una frase, senza l'errore grezzo.
