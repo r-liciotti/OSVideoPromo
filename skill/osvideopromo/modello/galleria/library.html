@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Galleria dei movimenti | OSVideoPromo</title>
+  <meta name="description" content="Le anteprime animate delle schede di movimento di OSVideoPromo: cerca, guarda e scegli i movimenti per i tuoi video.">
+  <link rel="icon" href="./logo-mark.svg" type="image/svg+xml">
+  <script>
+    try {
+      const choice = localStorage.getItem('osvideopromo-galleria-tema') || 'system';
+      const theme = choice === 'system'
+        ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+        : choice;
+      document.documentElement.dataset.theme = theme;
+      document.documentElement.dataset.themeChoice = choice;
+      document.documentElement.style.colorScheme = theme;
+    } catch {}
+  </script>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#library">Vai all'elenco dei movimenti</a>
+  <header class="topbar">
+    <span class="brand">
+      <img class="brand-mark brand-mark-light" src="./logo-mark.svg" alt="" width="24" height="24" aria-hidden="true">
+      <img class="brand-mark brand-mark-dark" src="./logo-mark-reverse.svg" alt="" width="24" height="24" aria-hidden="true">
+      <span>OSVIDEOPROMO</span>
+    </span>
+    <div class="topbar-actions">
+      <button class="topbar-toggle" id="themeToggle" type="button" aria-label="Passa al tema scuro">
+        <span class="topbar-toggle-icon icon-moon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" focusable="false"><path d="M20.5 14.6A8.5 8.5 0 0 1 9.4 3.5a8.5 8.5 0 1 0 11.1 11.1Z"/></svg>
+        </span>
+        <span class="topbar-toggle-icon icon-sun" aria-hidden="true">
+          <svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.2M12 19.2v2.2M4.4 4.4l1.6 1.6M18 18l1.6 1.6M2.6 12h2.2M19.2 12h2.2M4.4 19.6 6 18M18 6l1.6-1.6"/></svg>
+        </span>
+        <span class="topbar-toggle-label" id="themeToggleLabel">Scuro</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="library-layout">
+    <aside class="sidebar" aria-label="Categorie">
+      <p class="sidebar-heading">Categorie</p>
+      <nav class="category-nav" id="filters" aria-label="Filtra per categoria">
+        <button class="category-link is-active" type="button" data-filter="all"><span>Tutti i movimenti</span></button>
+        <button class="category-link" type="button" data-filter="opening"><span>Aperture e marchio</span></button>
+        <button class="category-link" type="button" data-filter="typography"><span>Testi e titoli</span></button>
+        <button class="category-link" type="button" data-filter="ui-entrance"><span>Ingresso dell'interfaccia</span></button>
+        <button class="category-link" type="button" data-filter="camera"><span>Camera e spazio</span></button>
+        <button class="category-link" type="button" data-filter="data"><span>Dati e numeri</span></button>
+        <button class="category-link" type="button" data-filter="interaction"><span>Interazione</span></button>
+        <button class="category-link" type="button" data-filter="transition"><span>Transizioni</span></button>
+        <button class="category-link" type="button" data-filter="rhythm"><span>Ritmo e montaggio</span></button>
+        <button class="category-link" type="button" data-filter="effects"><span>Luce ed enfasi</span></button>
+        <button class="category-link" type="button" data-filter="outro"><span>Chiusura</span></button>
+      </nav>
+    </aside>
+
+    <div class="library-main">
+      <section class="intro" aria-labelledby="pageTitle">
+        <div class="intro-copy">
+          <h1 id="pageTitle">Galleria dei movimenti</h1>
+          <p class="intro-description">Guarda l'anteprima di ogni movimento, scegli quelli che ti piacciono con «Scegli» e copia i nomi: poi incollali in chat con Claude per costruire il tuo video. Le descrizioni sono in inglese.</p>
+        </div>
+
+        <dl class="stats" aria-label="Numeri della galleria">
+          <div><dt>Schede</dt><dd id="cardCount">124</dd></div>
+          <div><dt>Varianti</dt><dd id="styleCount">150</dd></div>
+          <div><dt>Anteprime</dt><dd id="previewCount">150</dd></div>
+        </dl>
+      </section>
+
+      <section class="controls" aria-label="Cerca i movimenti">
+        <label class="search-field" for="searchInput">
+          <span class="search-icon" aria-hidden="true"></span>
+          <span class="sr-only">Cerca tra le schede</span>
+          <input id="searchInput" type="search" autocomplete="off" placeholder="Cerca per nome, uso o variante…">
+          <kbd>⌘ K</kbd>
+        </label>
+      </section>
+
+      <section class="library" id="library" aria-live="polite" aria-busy="true"></section>
+
+      <section class="empty-state" id="emptyState" hidden>
+        <p>Nessun movimento corrisponde alla ricerca.</p>
+        <button type="button" id="clearFilters">Azzera i filtri</button>
+      </section>
+    </div>
+  </main>
+
+  <template id="loadingTemplate">
+    <article class="shot-card skeleton-card" aria-hidden="true">
+      <div class="skeleton-line skeleton-title"></div>
+      <div class="skeleton-line"></div>
+      <div class="skeleton-media"></div>
+    </article>
+  </template>
+
+  <div class="selection-bar" id="selectionBar" hidden>
+    <span class="selection-count" id="selectionCount"></span>
+    <button type="button" class="selection-copy" id="copySelected">Copia i nomi scelti</button>
+    <button type="button" class="selection-clear" id="clearSelected">Svuota</button>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

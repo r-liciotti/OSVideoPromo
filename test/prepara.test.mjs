@@ -164,7 +164,7 @@ test('leggiStato: cartella senza stato', () => {
 
 // ───────────── modello ─────────────
 test('installaModello: sostituisce le parti gestite, non tocca video/, .osvideopromo/ e node_modules/', () => {
-  assert.deepEqual(PARTI_GESTITE, ['src', 'strumenti', 'tsconfig.json', 'prova', 'suoni-extra.json', 'inkpress']);
+  assert.deepEqual(PARTI_GESTITE, ['src', 'strumenti', 'tsconfig.json', 'prova', 'suoni-extra.json', 'inkpress', 'galleria']);
   const dirSkill = path.join(tempDir('skill finta '), 'skill');
   fs.copyFileSync(path.join(SKILL, 'skill.json'), (fs.mkdirSync(dirSkill, { recursive: true }), path.join(dirSkill, 'skill.json')));
   scriviFile(path.join(dirSkill, 'modello/src/index.ts'), 'nuovo');
@@ -173,10 +173,14 @@ test('installaModello: sostituisce le parti gestite, non tocca video/, .osvideop
   scriviFile(path.join(dirSkill, 'modello/prova/piano.json'), '{}');
   scriviFile(path.join(dirSkill, 'modello/suoni-extra.json'), '[]');
   scriviFile(path.join(dirSkill, 'modello/inkpress/piano.json'), '{}');
+  scriviFile(path.join(dirSkill, 'modello/galleria/library.html'), 'nuova pagina');
+  scriviFile(path.join(dirSkill, 'modello/galleria/media/dev.mp4'), 'della skill: non si copia');
   for (const nome of ['lavoro ', 'Video promo à ']) {
     const cartella = path.join(tempDir(nome), 'Video promo à');
     scriviFile(path.join(cartella, 'video/x/piano.json'), '{"titolo":"mio"}');
     scriviFile(path.join(cartella, 'src/vecchio.ts'), 'vecchio');
+    scriviFile(path.join(cartella, 'galleria/vecchia.html'), 'vecchia');
+    scriviFile(path.join(cartella, 'galleria/media/a.mp4'), 'scaricato: resta');
     scriviFile(path.join(cartella, 'node_modules/segno.txt'), 'resta');
     scriviFile(path.join(cartella, '.osvideopromo/stato.json'), '{"passi":{}}');
     installaModello(cartella, dirSkill);
@@ -186,6 +190,10 @@ test('installaModello: sostituisce le parti gestite, non tocca video/, .osvideop
       assert.ok(fs.existsSync(path.join(cartella, f)), f);
     }
     assert.ok(fs.existsSync(path.join(cartella, 'node_modules/segno.txt')));
+    assert.equal(fs.readFileSync(path.join(cartella, 'galleria/library.html'), 'utf8'), 'nuova pagina');
+    assert.ok(!fs.existsSync(path.join(cartella, 'galleria/vecchia.html')));
+    assert.equal(fs.readFileSync(path.join(cartella, 'galleria/media/a.mp4'), 'utf8'), 'scaricato: resta', 'i video scaricati non si toccano');
+    assert.ok(!fs.existsSync(path.join(cartella, 'galleria/media/dev.mp4')), 'i video della skill non si copiano');
     assert.deepEqual(leggiStato(cartella), { passi: {} });
     const pkg = JSON.parse(fs.readFileSync(path.join(cartella, 'package.json'), 'utf8'));
     assert.equal(pkg.dependencies['os-engine'], leggiConfigurazione(dirSkill).motore.url);

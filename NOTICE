@@ -72,9 +72,28 @@ File derivati (da aggiornare a ogni file copiato o adattato: file, origine, cosa
   catalogo di os-engine, 5 (keyboard, pop, riser-cine, sparkle, whoosh-big) in modello/suoni-extra.json con indirizzo
   e SHA-256, scaricati al primo uso. Nessuna sostituzione. Elenco completo in references/inkpress.md, §7.
 
+  Galleria delle anteprime (skill/osvideopromo/modello/galleria/, copiata nella cartella di lavoro da prepara.mjs):
+  - library.html        da gallery/library.html   riscritta in italiano; tolti SEO (canonical, og:, twitter, JSON-LD),
+                               link social, vetrina, github.io, cambio lingua; l'elenco non è più nel codice della pagina
+  - app.js              da gallery/app.js         testi in italiano; tolti cambio lingua, menu «segui l'autore», link alla
+                               scheda dell'autore, badge NEW, ricarica periodica; ricerca, filtri, scelta multipla e copia dei
+                               nomi restano; i nomi si copiano separati da virgola e spazio
+  - styles.css          da gallery/styles.css     tolte le regole di social, vetrina e cambio lingua; commenti in italiano
+  - api/library.json    da gallery/api/library.json   124 schede, 150 varianti; tenuti nome, categoria, etichette, varianti e
+                               indirizzo del video (senza «?v=»); la descrizione in inglese viene da translations.js
+                               (cardsEn, stylesEn); tolti i testi cinesi, i riferimenti alle schede dell'autore e le date
+  - logo-mark.svg, logo-mark-reverse.svg   da gallery/   identici
+  - scarica.mjs         da gallery/assemble-media.py e fetch-media.sh   riscritto in Node (stessa regola dei doppioni: lo zip
+                               per primo, poi i singoli caricati dopo lo zip); in più l'indice con SHA-256 e lo scarico dalla
+                               nostra release «gallery-media»
+  I video (150 mp4, circa 320 MB) non stanno nel repository: copia una tantum dalla release «gallery-media» dell'autore
+  (2026-12-07, con l'ok di Riccardo), poi si scaricano dalla nostra release. Il loro diritto d'uso segue la licenza del repertorio.
+
 Non copiati:
 
   - workbench/, jianying-export/, publish/
+  - dalla galleria: index.html, showcase.html, showcase.js, translations.js, build-seo.py, sync-from-cards.py, llms.txt,
+    robots.txt, sitemap.xml, og-image.jpg, source/, media/poster/ (SEO, vetrina, traduzioni e schede dell'autore)
   - FlatPanel.tsx, helpers/camera.tsx (richiedono three e @react-three: os-engine non li supporta); nessun file
     copiato li richiama
   - da template/: package.json, package-lock.json, remotion.config.ts, tsconfig.json, .gitignore, src/index.ts,

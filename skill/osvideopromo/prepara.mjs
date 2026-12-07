@@ -87,20 +87,29 @@ export function passiDaFare(stato, config) {
 }
 
 // ───────────── Modello: le parti gestite dalla skill ─────────────
-// Sostituisce src/, strumenti/, tsconfig.json, prova/, suoni-extra.json e inkpress/ con quelli della skill e scrive
-// package.json.
+// Sostituisce src/, strumenti/, tsconfig.json, prova/, suoni-extra.json, inkpress/ e galleria/ con quelli della skill
+// e scrive package.json.
 // Non tocca video/ (i video del cliente), .osvideopromo/ (stato, log, Chrome, uv) né node_modules/.
 // prova/: il video di prova (passo verifica), che non sta in video/. inkpress/: il modello Ink Press, che
-// `nuovo-video --modello inkpress` copia in video/<nome>/. Le parti che il modello non ha non fanno errore.
-export const PARTI_GESTITE = ['src', 'strumenti', 'tsconfig.json', 'prova', 'suoni-extra.json', 'inkpress'];
+// `nuovo-video --modello inkpress` copia in video/<nome>/. galleria/: la pagina delle anteprime (`strumenti/galleria.mjs`);
+// la sua sottocartella media/ (circa 320 MB di video scaricati) resta com'è, non si cancella e non si copia dalla skill.
+// Le parti che il modello non ha non fanno errore.
+export const PARTI_GESTITE = ['src', 'strumenti', 'tsconfig.json', 'prova', 'suoni-extra.json', 'inkpress', 'galleria'];
+const PARTI_CONSERVATE = { galleria: 'media' };
 export function installaModello(cartella, dirSkill) {
   const modello = path.join(dirSkill, 'modello');
   fs.mkdirSync(cartella, { recursive: true });
   for (const parte of PARTI_GESTITE) {
     const destinazione = path.join(cartella, parte);
-    fs.rmSync(destinazione, { recursive: true, force: true });
+    const conservata = PARTI_CONSERVATE[parte];
+    if (conservata && fs.existsSync(destinazione)) {
+      for (const voce of fs.readdirSync(destinazione)) if (voce !== conservata) fs.rmSync(path.join(destinazione, voce), { recursive: true, force: true });
+    } else {
+      fs.rmSync(destinazione, { recursive: true, force: true });
+    }
     const sorgente = path.join(modello, parte);
-    if (fs.existsSync(sorgente)) fs.cpSync(sorgente, destinazione, { recursive: true });
+    const filtro = conservata ? (origine) => path.relative(sorgente, origine).split(path.sep)[0] !== conservata : undefined;
+    if (fs.existsSync(sorgente)) fs.cpSync(sorgente, destinazione, { recursive: true, filter: filtro });
   }
   fs.writeFileSync(path.join(cartella, 'package.json'), JSON.stringify(packageCliente(leggiConfigurazione(dirSkill)), null, 2) + '\n');
 }
