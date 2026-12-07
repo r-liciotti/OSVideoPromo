@@ -249,13 +249,25 @@ export function percorsoUv(cartella, { piattaforma = process.platform } = {}) {
   return fs.existsSync(exe) ? exe : null;
 }
 
+// fetch con un tempo massimo (`secondi`, per tutta la risposta): una rete bloccata non lascia la preparazione appesa.
+async function prendiConTempo(url, secondi) {
+  try {
+    const r = await fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(secondi * 1000) });
+    return { ok: r.ok, status: r.status, dati: r.ok ? Buffer.from(await r.arrayBuffer()) : null };
+  } catch (e) {
+    if (e.name === 'TimeoutError' || e.name === 'AbortError') throw new Error(`download di uv non riuscito: nessuna risposta in ${secondi} s (${url})`);
+    throw e;
+  }
+}
+
 // Scarica `url` in `destinazione` e controlla lo SHA-256 pubblicato accanto (url + '.sha256').
-export async function scaricaUv({ url, destinazione }) {
-  const [archivio, somma] = await Promise.all([fetch(url, { redirect: 'follow' }), fetch(`${url}.sha256`, { redirect: 'follow' })]);
+// `secondi`: tempo massimo di ciascun download (predefinito 5 minuti).
+export async function scaricaUv({ url, destinazione, secondi = 300 }) {
+  const [archivio, somma] = await Promise.all([prendiConTempo(url, secondi), prendiConTempo(`${url}.sha256`, secondi)]);
   if (!archivio.ok) throw new Error(`download di uv non riuscito (${archivio.status}): ${url}`);
   if (!somma.ok) throw new Error(`somma di controllo di uv non trovata (${somma.status}): ${url}.sha256`);
-  const dati = Buffer.from(await archivio.arrayBuffer());
-  const atteso = (await somma.text()).trim().split(/\s+/)[0].toLowerCase();
+  const dati = archivio.dati;
+  const atteso = somma.dati.toString('utf8').trim().split(/\s+/)[0].toLowerCase();
   const ottenuto = createHash('sha256').update(dati).digest('hex');
   if (ottenuto !== atteso) throw new Error(`uv scaricato è corrotto (SHA-256 diverso da quello atteso): ${url}`);
   fs.mkdirSync(path.dirname(destinazione), { recursive: true });

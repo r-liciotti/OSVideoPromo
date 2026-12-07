@@ -215,6 +215,18 @@ test('scarica-audio: una scena rigenerata (indirizzo nuovo in heygen.json) si ri
   }
 });
 
+test('scaricaConTempo (usato da scarica-audio): un server che non risponde → «nessuna risposta in N s», senza indirizzo', async () => {
+  const { scaricaConTempo } = await import(pathToFileURL(path.join(CARTELLA, 'strumenti', '_comune.mjs')).href);
+  const server = http.createServer(() => {});
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  try {
+    await assert.rejects(scaricaConTempo(`http://127.0.0.1:${server.address().port}/S01.wav`, { secondi: 0.3 }), (e) => /^nessuna risposta in 0\.3 s$/.test(e.message));
+  } finally {
+    server.closeAllConnections();
+    server.close();
+  }
+});
+
 test("w('prodotto') dà il fotogramma della parola da heygen.json", () => {
   const dir = videoConVoce('voce-parole');
   assert.equal(strumento('scarica-audio', 'voce-parole').status, 0);

@@ -442,6 +442,20 @@ test('ritmo e Chrome falliti insieme: due avvisi, pronta vera', async () => {
   assert.deepEqual(esito.avvisi, ['Cattura online non disponibile', 'Analisi del ritmo non disponibile: si useranno i bpm del catalogo']);
 });
 
+test('scaricaUv: un server che non risponde → errore «nessuna risposta» entro il tempo massimo', { timeout: 10_000 }, async () => {
+  const server = http.createServer(() => {}); // non risponde mai
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  // senza tempo massimo la prova resterebbe appesa: dopo 5 s il server chiude lui le connessioni
+  setTimeout(() => server.closeAllConnections(), 5000).unref();
+  try {
+    const url = `http://127.0.0.1:${server.address().port}/uv.tgz`;
+    await assert.rejects(scaricaUv({ url, destinazione: path.join(tempDir('uv lento '), 'uv.tgz'), secondi: 0.3 }), /nessuna risposta in 0\.3 s/);
+  } finally {
+    server.closeAllConnections();
+    server.close();
+  }
+});
+
 test('scaricaUv: controlla lo SHA-256 pubblicato accanto all\'archivio (server locale, niente rete)', async () => {
   const contenuto = Buffer.from('archivio di prova');
   const giusta = createHash('sha256').update(contenuto).digest('hex');

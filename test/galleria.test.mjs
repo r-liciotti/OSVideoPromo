@@ -134,13 +134,26 @@ test('--sorgente nostra: release non raggiungibile → «Galleria non ancora pub
   }
 });
 
+test('--sorgente nostra: lo zip non arriva entro il tempo massimo → errore «nessuna risposta», non «non pubblicata»', async () => {
+  const indice = { file: [{ nome: 'a.mp4', dimensione: 3, sha256: sha('AAA') }] };
+  const finto = async (url) => {
+    if (url.endsWith('/indice.json')) return { ok: true, status: 200, text: async () => JSON.stringify(indice) };
+    throw new DOMException('The operation was aborted due to timeout', 'TimeoutError');
+  };
+  const out = [];
+  const codice = await scarica.principale(['--sorgente', 'nostra'], { fetch: finto, destinazione: path.join(tempDir('nostra lenta '), 'media'), out: (t) => out.push(t), err: (t) => out.push(t) });
+  assert.notEqual(codice, 0);
+  assert.match(out.join('\n'), /ERRORE: .*nessuna risposta in \d+ minuti/);
+});
+
 test('--sorgente nostra: scarica lo zip, controlla gli SHA-256 e scrive l\'indice', async () => {
   const dir = tempDir('nostra ok ');
   const dati = { 'a.mp4': 'AAA', 'b.mp4': 'BBBB' };
   const indice = { file: Object.entries(dati).map(([nome, v]) => ({ nome, dimensione: v.length, sha256: sha(v) })) };
   const richieste = [];
-  const finto = async (url) => {
+  const finto = async (url, opzioni) => {
     richieste.push(url);
+    assert.ok(opzioni?.signal instanceof AbortSignal, `download senza tempo massimo: ${url}`);
     if (url.endsWith('/indice.json')) return { ok: true, status: 200, text: async () => JSON.stringify(indice) };
     return { ok: true, status: 200, arrayBuffer: async () => Buffer.from('ZIP') };
   };

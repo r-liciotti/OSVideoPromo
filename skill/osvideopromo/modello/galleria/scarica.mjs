@@ -155,8 +155,13 @@ export async function scaricaDalAutore({ destinazione, libreria, gh = ghVero, es
 }
 
 // ───────────── sorgente: la nostra release ─────────────
+// Tempi massimi dei download (una rete bloccata non lascia lo strumento appeso): l'indice è piccolo, lo zip ~300 MB.
+const SECONDI_INDICE = 60;
+const SECONDI_ZIP = 30 * 60;
+const conTempo = (secondi) => ({ signal: AbortSignal.timeout(secondi * 1000) });
+
 async function scaricaFile(fetchFn, url, destinazione) {
-  const risposta = await fetchFn(url);
+  const risposta = await fetchFn(url, conTempo(SECONDI_ZIP));
   if (!risposta.ok) throw new Error(`HTTP ${risposta.status}`);
   if (risposta.body) await pipeline(Readable.fromWeb(risposta.body), fs.createWriteStream(destinazione));
   else fs.writeFileSync(destinazione, Buffer.from(await risposta.arrayBuffer()));
@@ -165,7 +170,7 @@ async function scaricaFile(fetchFn, url, destinazione) {
 export async function scaricaDaNostra({ destinazione, fetch: fetchFn = globalThis.fetch, estrai = estraiVero, log = console.log, base = BASE_NOSTRA }) {
   let indice;
   try {
-    const risposta = await fetchFn(`${base}indice.json`);
+    const risposta = await fetchFn(`${base}indice.json`, conTempo(SECONDI_INDICE));
     if (!risposta.ok) throw new Error(`HTTP ${risposta.status}`);
     indice = JSON.parse(await risposta.text()).file;
   } catch {
@@ -176,7 +181,8 @@ export async function scaricaDaNostra({ destinazione, fetch: fetchFn = globalThi
     log(`Scarico ${ZIP} (circa 300 MB, qualche minuto)…`);
     try {
       await scaricaFile(fetchFn, `${base}${ZIP}`, path.join(temp, ZIP));
-    } catch {
+    } catch (e) {
+      if (e?.name === 'TimeoutError') throw new Error(`download della galleria non riuscito: nessuna risposta in ${SECONDI_ZIP / 60} minuti. Controlla la connessione e riprova`);
       throw new NonPubblicata();
     }
     const estratti = path.join(temp, 'zip');
