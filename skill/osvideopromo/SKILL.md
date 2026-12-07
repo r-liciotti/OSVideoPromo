@@ -348,7 +348,8 @@ Le scene possono importare da `remotion`, `@remotion/motion-blur` o `os-engine`:
    con la cattura, quali testi sono stati sostituiti con dati inventati.
 
 Non si consegna nient'altro: niente cartella `profilo-chrome/` (contiene l'accesso dell'utente all'app: non si
-copia, non si condivide, non si mette in archivi), niente schermate con dati veri. Niente pubblicazione automatica.
+copia, non si condivide, non si mette in archivi; sta nei dati delle app del sistema, fuori da Documenti, vedi
+`references/cattura.md` §3), niente schermate con dati veri. Niente pubblicazione automatica.
 
 ## Quando leggere cosa
 

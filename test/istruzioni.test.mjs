@@ -158,3 +158,15 @@ test('regole vincolanti dalle prove complete: in SKILL.md e nelle fasi di pipeli
     assert.ok(pipeline.includes(t), `pipeline.md: manca ${t}`);
   }
 });
+
+test('profilo di Chrome fuori da Documenti: cattura.md e preparazione.md danno i percorsi nei dati delle app', () => {
+  for (const file of ['cattura.md', 'preparazione.md']) {
+    const testo = leggi(path.join(SKILL, 'references', file));
+    for (const t of ['Application Support/OSVideoPromo/profilo-chrome', '%LOCALAPPDATA%\\OSVideoPromo\\profilo-chrome', 'XDG_DATA_HOME']) {
+      assert.ok(testo.includes(t), `${file}: manca ${t}`);
+    }
+  }
+  for (const file of ['SKILL.md', 'references/cattura.md', 'references/pipeline.md', 'references/preparazione.md']) {
+    assert.ok(!leggi(path.join(SKILL, file)).includes('<cartella di lavoro>/profilo-chrome'), `${file}: profilo ancora nella cartella di lavoro`);
+  }
+});

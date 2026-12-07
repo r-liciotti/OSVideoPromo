@@ -31,6 +31,14 @@ riuscito»); l'ultima riga è l'esito:
 Niente cattura, fotogrammi o render prima di «Pronta.». Con `--cartella <dir>` si usa un'altra cartella di lavoro
 (per le prove); la variabile `OSVIDEOPROMO_CARTELLA` fa lo stesso.
 
+## Dove stanno le cose
+
+- Cartella di lavoro: Mac `~/Documents/VideoPromo`, Windows `%USERPROFILE%\Documents\VideoPromo` (strumenti, video).
+- Profilo di Chrome della cattura online (contiene l'accesso dell'utente): fuori da Documenti, che iCloud e OneDrive
+  copiano sul cloud. Mac `~/Library/Application Support/OSVideoPromo/profilo-chrome`, Windows
+  `%LOCALAPPDATA%\OSVideoPromo\profilo-chrome`, Linux `$XDG_DATA_HOME/OSVideoPromo/profilo-chrome`. Un vecchio
+  `profilo-chrome/` nella cartella di lavoro non si usa più: lo strumento lo segnala, lo cancella l'utente.
+
 ## Node.js privato
 
 Da leggere solo quando `node --version` non risponde oppure dà una versione sotto la 23.6.

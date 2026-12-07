@@ -93,7 +93,10 @@ Colori e font si leggono anche dal sorgente del progetto.
 1. `cattura.json` con `"modo": "online"`, `BASE` dell'app e `login` (`url` e `pronto`). Meglio un account
    dimostrativo con dati inventati, su un ambiente di prova.
 2. `node strumenti/cattura.mjs <nome> --login`: si apre Chrome **con finestra** sulla pagina di accesso, con il
-   profilo dedicato `<cartella di lavoro>/profilo-chrome/`. Si dice all'utente: «Fai il login nella finestra di
+   profilo dedicato `profilo-chrome/`, fuori dalla cartella di lavoro e da Documenti (che iCloud e OneDrive
+   copiano sul cloud): Mac `~/Library/Application Support/OSVideoPromo/profilo-chrome`, Windows
+   `%LOCALAPPDATA%\OSVideoPromo\profilo-chrome`, Linux `$XDG_DATA_HOME/OSVideoPromo/profilo-chrome` (o
+   `~/.local/share/…`). Si dice all'utente: «Fai il login nella finestra di
    Chrome che si è aperta; quando vedi l'app, ho finito io». Lo strumento aspetta fino a 10 minuti che compaia
    `pronto`, poi chiude la finestra e scrive «Accesso fatto».
 3. `node strumenti/cattura.mjs <nome>`: la cattura usa lo stesso profilo, senza finestra.
@@ -103,7 +106,10 @@ chat, non si usano: gli si chiede di scriverle lui nella finestra di Chrome. Lo 
 domande di sicurezza. Il profilo (`profilo-chrome/`, compreso `sessione-osvideopromo.json` con i cookie di
 sessione) contiene l'accesso dell'utente: Claude non lo apre, non lo legge e non lo copia altrove.
 La cartella `profilo-chrome/` contiene l'accesso all'app: non va mai copiata, condivisa o consegnata (né nei video,
-né negli archivi, né ad altre persone).
+né negli archivi, né ad altre persone). Il file della sessione è leggibile solo dall'utente (0600) e si cancella quando
+la sessione scade e a ogni `--login`.
+Se nella cartella di lavoro c'è ancora un `profilo-chrome/` delle versioni precedenti, lo strumento lo dice in una
+riga («si può cancellare»): non si usa più, e la cancella l'utente, non Claude.
 
 Se la finestra non si apre («Chrome con finestra non trovato»), la preparazione non l'ha scaricato: si rifà
 `node prepara.mjs`; se non si scarica, la cattura online non è disponibile e lo si dice all'utente.

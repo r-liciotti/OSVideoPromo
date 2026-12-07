@@ -14,14 +14,17 @@ import { avviaApp, COOKIE, NOME_CLIENTE } from './dati/app-prova/server.mjs';
 import { percorsoChromeFinestra as finestraPrepara } from '../skill/osvideopromo/prepara.mjs';
 
 const CARTELLA = await cartellaDiLavoro('cattura ');
+// profilo di Chrome dei test: fuori dalla cartella di lavoro (come quello vero, nei dati delle app del sistema), in una
+// cartella provvisoria; OSVIDEOPROMO_PROFILO vale anche per gli strumenti lanciati dai test (ereditano l'ambiente)
+const PROFILO = path.join(tempDir('profilo '), 'OSVideoPromo', 'profilo-chrome');
+process.env.OSVIDEOPROMO_PROFILO = PROFILO;
 const modulo = await import(pathToFileURL(path.join(CARTELLA, 'strumenti', 'cattura.mjs')).href);
-const { percorsoChromeFinestra } = await import(pathToFileURL(path.join(SKILL, 'modello', 'strumenti', 'chrome.mjs')).href);
+const { cartellaProfilo, percorsoChromeFinestra } = await import(pathToFileURL(path.join(SKILL, 'modello', 'strumenti', 'chrome.mjs')).href);
 
 const app = await avviaApp();
 const appLibera = await avviaApp({ conLogin: false });
 after(() => Promise.all([app.chiudi(), appLibera.chiudi()]));
 
-const PROFILO = path.join(CARTELLA, 'profilo-chrome');
 const MESSAGGIO_SCADUTO = (nome) => `Accesso scaduto: rifai il login con \`cattura.mjs ${nome} --login\``;
 
 // Lancia uno strumento della cartella di lavoro, da lì, come fa Claude (asincrono: il server di prova gira in questo processo).
@@ -223,6 +226,35 @@ test('trovaDatiSensibili: email, telefono italiano, IBAN, codice fiscale; non sc
   assert.deepEqual(tipi('IBAN IT60X0542811101000000123456'), ['IBAN']);
   assert.deepEqual(tipi('CF RSSMRA85T10A562S'), ['codice fiscale']);
   assert.deepEqual(tipi('Totale 1.234,56 € il 04/12/2026, ordine 2026-0042'), []);
+});
+
+// ───────────── profilo di Chrome ─────────────
+
+test('chrome.mjs: il profilo sta nei dati delle app del sistema, fuori da Documenti (iCloud, OneDrive)', () => {
+  const env = {};
+  assert.equal(cartellaProfilo({ piattaforma: 'darwin', home: '/Users/anna', env }), '/Users/anna/Library/Application Support/OSVideoPromo/profilo-chrome');
+  assert.equal(cartellaProfilo({ piattaforma: 'win32', home: 'C:\\Users\\anna', env: { LOCALAPPDATA: 'C:\\Users\\anna\\AppData\\Local' } }), 'C:\\Users\\anna\\AppData\\Local\\OSVideoPromo\\profilo-chrome');
+  assert.equal(cartellaProfilo({ piattaforma: 'win32', home: 'C:\\Users\\anna', env }), 'C:\\Users\\anna\\AppData\\Local\\OSVideoPromo\\profilo-chrome');
+  assert.equal(cartellaProfilo({ piattaforma: 'linux', home: '/home/anna', env: { XDG_DATA_HOME: '/dati' } }), '/dati/OSVideoPromo/profilo-chrome');
+  assert.equal(cartellaProfilo({ piattaforma: 'linux', home: '/home/anna', env }), '/home/anna/.local/share/OSVideoPromo/profilo-chrome');
+  assert.equal(cartellaProfilo({ piattaforma: 'darwin', home: '/Users/anna', env: { OSVIDEOPROMO_PROFILO: '/prove/p' } }), '/prove/p');
+  for (const piattaforma of ['darwin', 'win32', 'linux']) assert.ok(!/Documents/.test(cartellaProfilo({ piattaforma, home: '/h', env })), piattaforma);
+});
+
+test('vecchio profilo-chrome/ nella cartella di lavoro: un avviso di una riga, la cartella non si tocca', async () => {
+  await videoConCattura('cattura-vecchio-profilo', { modo: 'online', base: app.base, extra: { PAGES: [] } });
+  const vecchio = path.join(CARTELLA, 'profilo-chrome');
+  fs.mkdirSync(vecchio, { recursive: true });
+  fs.writeFileSync(path.join(vecchio, 'Cookies'), 'x');
+  const righe = [];
+  const fermo = new Error('lanciato');
+  await assert.rejects(modulo.login({ cartella: CARTELLA, nome: 'cattura-vecchio-profilo', lancia: async () => { throw fermo; }, log: (r) => righe.push(r) }), (e) => e === fermo);
+  const avvisi = righe.filter((r) => r.includes('profilo-chrome'));
+  assert.equal(avvisi.length, 1, righe.join('\n'));
+  assert.match(avvisi[0], /^AVVISO: .*si può cancellare/);
+  assert.ok(!avvisi[0].includes('\n'));
+  assert.ok(fs.existsSync(path.join(vecchio, 'Cookies')), 'la vecchia cartella la cancella l\'utente, non lo strumento');
+  fs.rmSync(vecchio, { recursive: true, force: true });
 });
 
 // ───────────── login ─────────────

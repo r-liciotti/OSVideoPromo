@@ -580,7 +580,7 @@ render finale e la consegna.
 finale (uno solo; anche senza musica solo se l'utente l'ha chiesta).
 
 **Consegna**: i file MP4 con `SendUserFile`, dicendo dove sono, e un riassunto del rapporto (vedi `SKILL.md`,
-«Consegna»). Non si consegna altro: mai la cartella `profilo-chrome/`.
+«Consegna»). Non si consegna altro: mai la cartella `profilo-chrome/` (nei dati delle app del sistema, vedi `cattura.md` §3).
 
 **Errori comuni**:
 

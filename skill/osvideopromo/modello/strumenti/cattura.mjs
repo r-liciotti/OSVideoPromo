@@ -20,7 +20,9 @@
 //   login: { url, pronto }     (solo online) pagina di accesso e selettore che c'è solo da collegati
 //   sostituisci: [{ selettore, testo }]   testi inventati al posto di quelli veri, prima di ogni scatto
 // Modo locale: l'app la avvia Claude con il comando del progetto (references/cattura.md), qui non si avvia nulla.
-// Modo online: profilo di Chrome dedicato in <cartella di lavoro>/profilo-chrome/, il login lo fa l'utente.
+// Modo online: profilo di Chrome dedicato nei dati delle app del sistema, fuori da Documenti (vedi cartellaProfilo in
+// chrome.mjs: Mac ~/Library/Application Support/OSVideoPromo/profilo-chrome, Windows %LOCALAPPDATA%\OSVideoPromo\
+// profilo-chrome); il login lo fa l'utente.
 // Regola di sempre: mai dati reali di clienti nelle schermate (dati inventati, account dimostrativo).
 import fs from 'node:fs';
 import path from 'node:path';
@@ -28,7 +30,7 @@ import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
 import { percorsoChrome } from 'os-engine/chrome';
 import { esci, NOME, RADICE } from './_comune.mjs';
-import { percorsoChromeFinestra } from './chrome.mjs';
+import { VECCHIO_PROFILO, cartellaProfilo, percorsoChromeFinestra } from './chrome.mjs';
 
 export const ATTESA_LOGIN_MS = 10 * 60 * 1000;
 // Dopo il caricamento, quanto si aspetta il selettore «pronto» prima di dire che la sessione è scaduta.
@@ -53,6 +55,14 @@ const NOME_FILE = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
 export class ErroreCattura extends Error {}
 
 export const messaggioScaduto = (nome) => `Accesso scaduto: rifai il login con \`cattura.mjs ${nome} --login\``;
+
+// Un profilo-chrome/ delle versioni precedenti nella cartella di lavoro (in Documenti, che si sincronizza): non si usa
+// più e non si cancella da qui (contiene l'accesso dell'utente: decide lui). Una riga di avviso.
+function avvisaVecchioProfilo(cartella, log, profilo) {
+  if (fs.existsSync(path.join(cartella, VECCHIO_PROFILO))) {
+    log(`AVVISO: la cartella ${VECCHIO_PROFILO}/ nella cartella di lavoro è delle versioni precedenti e non si usa più: si può cancellare (il profilo ora sta in ${profilo}).`);
+  }
+}
 
 const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
 const relativo = (cartella, file) => path.relative(cartella, file).split(path.sep).join('/');
@@ -194,12 +204,15 @@ async function ripristinaSessione(browser, profilo) {
 
 // Scatta tutte le pagine. Gli scatti vanno prima in una cartella provvisoria (out/.cattura-…) e si spostano al loro
 // posto solo se tutte le pagine sono riuscite: con una sessione scaduta non si salva niente.
-export async function cattura({ cartella = RADICE, nome, lancia = (o) => puppeteer.launch(o), log = console.log }) {
+export async function cattura({ cartella = RADICE, nome, lancia = (o) => puppeteer.launch(o), log = console.log, profilo = cartellaProfilo() }) {
   const { dir, config } = leggiConfig(cartella, nome);
   const online = config.modo === 'online';
   const viewport = { ...VIEWPORT_PREDEFINITO, ...(config.VIEWPORT ?? {}) };
   const settleMs = config.SETTLE_MS ?? 600;
-  const profilo = path.join(cartella, 'profilo-chrome');
+  if (online) {
+    avvisaVecchioProfilo(cartella, log, profilo);
+    fs.mkdirSync(profilo, { recursive: true, mode: 0o700 });
+  }
   const provvisoria = path.join(dir, 'out', `.cattura-${process.pid}-${Date.now()}`);
   const dirScatti = path.join(provvisoria, 'live');
   fs.mkdirSync(dirScatti, { recursive: true });
@@ -406,11 +419,12 @@ async function lanciaFinestra(opzioni) {
 // Apre Chrome con finestra sul profilo della cartella di lavoro, sulla pagina di accesso. Il login lo fa l'utente:
 // qui non si scrive niente nella pagina. Quando compare il selettore «pronto» (fino a 10 minuti) si salvano i cookie
 // di sessione, si chiude e si stampa «Accesso fatto».
-export async function login({ cartella = RADICE, nome, lancia = lanciaFinestra, log = console.log, attesaMs = ATTESA_LOGIN_MS }) {
+export async function login({ cartella = RADICE, nome, lancia = lanciaFinestra, log = console.log, attesaMs = ATTESA_LOGIN_MS, profilo = cartellaProfilo() }) {
   const { config } = leggiConfig(cartella, nome, { soloLogin: true });
   if (config.modo !== 'online') throw new ErroreCattura('il login serve solo nel modo online: in cattura.json «modo» è "locale"');
-  const profilo = path.join(cartella, 'profilo-chrome');
-  fs.mkdirSync(profilo, { recursive: true });
+  avvisaVecchioProfilo(cartella, log, profilo);
+  // solo il proprietario entra nella cartella del profilo (mode vale per le cartelle nuove)
+  fs.mkdirSync(profilo, { recursive: true, mode: 0o700 });
   cancellaSessione(profilo); // i cookie di un login precedente non valgono per questo
   const browser = await lancia({
     executablePath: percorsoChromeFinestra(cartella),
