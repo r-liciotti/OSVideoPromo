@@ -65,7 +65,8 @@ function volumeMusica(volume, tratti) {
 
 // Mescola e scrive <cartella>/public/audio/traccia.wav (48 kHz stereo). → percorso del file.
 //   cartella: cartella del video; voce: file della voce (assoluto o relativo al video), facoltativo;
-//   musica: id di un brano, file (relativo al video) o { id | file, volume? }, facoltativa;
+//   musica: id di un brano, file (relativo al video) o { id | file, volume?, inizio? }, facoltativa; inizio: secondi
+//           del brano da cui parte la musica (per partire da un battito scelto; predefinito 0);
 //   effetti: [{ id, frame (fotogramma del video, 30 fps), volume? (0–1, predefinito 1), durata? (fotogrammi: l'effetto
 //            si taglia lì; senza, suona per intero) }];
 //   durata: secondi della traccia (di norma quella del video); senza, la più lunga tra voce, musica ed effetti;
@@ -94,7 +95,12 @@ export async function montaTraccia({ cartella, voce, musica, effetti = [], durat
     const m = typeof musica === 'string' ? (fs.existsSync(assoluto(musica)) ? { file: musica } : { id: musica }) : musica;
     const file = m.file ? assoluto(m.file) : await fileSuono(m.id, 'brano', strumenti);
     if (!fs.existsSync(file)) throw new Error(`manca il file della musica: ${m.file}`);
-    brano = { file, volume: m.volume ?? VOLUMI.musica, lunghezza: durataAudio(file) };
+    const inizio = m.inizio ?? 0;
+    const intera = durataAudio(file);
+    if (!(typeof inizio === 'number' && inizio >= 0 && inizio < intera)) {
+      throw new Error(`musica.inizio ${inizio} non valido: secondi del brano da cui partire, da 0 a meno di ${intera.toFixed(1)}`);
+    }
+    brano = { file, volume: m.volume ?? VOLUMI.musica, inizio, lunghezza: intera - inizio };
     lunghezze.push(brano.lunghezza);
   }
 
@@ -134,7 +140,8 @@ export async function montaTraccia({ cartella, voce, musica, effetti = [], durat
     }
     const uscita = Math.min(USCITA_MUSICA, fine);
     ingressi.push('-i', brano.file);
-    filtri.push(`[${n}:a]${stereo},atrim=end=${sec(fine)},volume=eval=frame:volume='${volumeMusica(brano.volume, tratti)}',afade=t=out:st=${sec(fine - uscita)}:d=${sec(uscita)}[musica]`);
+    const salto = brano.inizio > 0 ? `atrim=start=${sec(brano.inizio)},asetpts=PTS-STARTPTS,` : '';
+    filtri.push(`[${n}:a]${salto}${stereo},atrim=end=${sec(fine)},volume=eval=frame:volume='${volumeMusica(brano.volume, tratti)}',afade=t=out:st=${sec(fine - uscita)}:d=${sec(uscita)}[musica]`);
     tracce.push('[musica]');
     n++;
   }

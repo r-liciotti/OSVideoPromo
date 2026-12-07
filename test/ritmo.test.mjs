@@ -97,6 +97,24 @@ test('senza uv e senza musica nel piano: la musica del piano diventa il brano an
   assert.ok(piano.musica.battiti.length > 100);
 });
 
+test('senza uv, con musica.inizio nel piano: battiti in tempo del video (spostati di inizio, nessuno prima di 0)', { skip: NO_BRANO }, () => {
+  togliUv();
+  const T = 60 / voceCatalogo.bpm;
+  const inizio = 16 * T + 0.1;
+  const dir = video('ritmo-inizio', { musica: { id: BRANO, volume: 0.4, inizio } });
+  const r = ritmo('ritmo-inizio', BRANO);
+  assert.equal(r.status, 0, r.testo);
+  const j = leggi(path.join(dir, 'audio', 'ritmo.json'));
+  assert.equal(j.inizio, inizio);
+  assert.ok(j.battiti[0] >= 0);
+  // il battito 17 del brano è il primo dopo inizio: nel video cade a 17T - inizio
+  assert.ok(Math.abs(j.battiti[0] - (17 * T - inizio)) < 1e-3, `primo battito ${j.battiti[0]}`);
+  assert.ok(j.fase >= 0 && j.fase < T);
+  const piano = leggi(path.join(dir, 'piano.json'));
+  assert.deepEqual(piano.musica.battiti, j.battiti);
+  assert.equal(piano.musica.inizio, inizio);
+});
+
 test('senza uv e un brano senza bpm (file): esce con «Ritmo non disponibile per questo brano»', () => {
   togliUv();
   const dir = video('ritmo-senza-bpm');

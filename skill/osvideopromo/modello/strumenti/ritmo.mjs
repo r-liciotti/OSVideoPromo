@@ -9,6 +9,7 @@
 // bpm del catalogo: battiti a passo fisso dall'istante 0, nessun colpo di batteria, e un avviso. Un brano senza bpm
 // e senza uv non ha ritmo: errore.
 // Tutti gli istanti sono secondi in virgola mobile; la conversione in fotogrammi la fa chi li usa.
+// Se piano.musica.inizio c'è (la musica parte da quel secondo del brano), gli istanti sono già nel tempo del video.
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -108,6 +109,21 @@ if (uv) {
 if (!ritmo) {
   if (!(bpm > 0)) esci(ERRORE_SENZA_BPM);
   ritmo = { ...dalCatalogo(file, bpm), origine: 'catalogo' };
+}
+
+// musica.inizio (secondi del brano da cui parte la musica, vedi suoni.mjs): gli istanti passano al tempo del video,
+// cioè meno inizio, e quelli prima dell'inizio si tolgono. Così beatF(n) e i tagli restano sul battito vero.
+const inizio = piano.musica?.inizio ?? 0;
+if (inizio > 0) {
+  const sposta = (elenco) => elenco.map((t) => arrotonda(t - inizio)).filter((t) => t >= 0);
+  const periodo = 60 / ritmo.bpm;
+  ritmo = {
+    ...ritmo,
+    inizio,
+    fase: arrotonda((((ritmo.fase - inizio) % periodo) + periodo) % periodo),
+    battiti: sposta(ritmo.battiti),
+    colpi: Object.fromEntries(Object.entries(ritmo.colpi).map(([k, v]) => [k, sposta(v)])),
+  };
 }
 
 scriviJson(path.join(dirAudio, 'ritmo.json'), ritmo);

@@ -125,6 +125,18 @@ test('montaTraccia: con la voce la musica scende di almeno 10 dB dove si parla',
   assert.ok(misura(traccia, { da: 2.6, a: 3.4, filtro: 'highpass=f=700,highpass=f=700,highpass=f=700' }).media > -30);
 });
 
+test('montaTraccia: musica.inizio (secondi) fa partire il brano da quel punto', async () => {
+  const dir = nuovaCartellaVideo('musica-inizio');
+  // brano: 2 s di silenzio, poi un seno a 440 Hz fino a 4 s
+  const brano = genera(path.join(dir, 'audio', 'brano.wav'), "aevalsrc='if(gte(t,2),0.125*sin(2*PI*440*t),0)':s=48000", 4);
+  const intero = await montaTraccia({ cartella: dir, musica: { file: brano, volume: 1 }, durata: 1.5 });
+  assert.ok(misura(intero, { da: 0, a: 1.5 }).picco < -60, 'senza inizio i primi 1,5 s sono il silenzio del brano');
+  const dalDue = await montaTraccia({ cartella: dir, musica: { file: brano, volume: 1, inizio: 2 }, durata: 1.5 });
+  assert.ok(misura(dalDue, { da: 0.05, a: 0.4 }).picco > -30, 'con inizio 2 il seno parte subito');
+  await assert.rejects(montaTraccia({ cartella: dir, musica: { file: brano, inizio: -1 }, durata: 1 }), /inizio/);
+  await assert.rejects(montaTraccia({ cartella: dir, musica: { file: brano, inizio: 5 }, durata: 1 }), /inizio/);
+});
+
 test('montaTraccia: un effetto sconosciuto ferma il mix con un errore chiaro', async () => {
   const { strumenti, elenco } = suoniFinti();
   await conElenco(elenco, async () => {
