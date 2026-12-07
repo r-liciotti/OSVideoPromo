@@ -137,16 +137,17 @@ const mascherato = (v) => (v.length <= 6 ? '…' : `${v.slice(0, 2)}…${v.slice
 // ───────────── Pagina ─────────────
 
 // Testi inventati al posto di quelli veri: textContent degli elementi (value dei campi).
+// → quanti elementi ha cambiato ogni regola (stesso ordine delle regole), per il rapporto.
 async function sostituisci(page, regole) {
-  if (!regole.length) return;
-  await page.evaluate((regole) => {
-    for (const { selettore, testo } of regole) {
-      for (const el of document.querySelectorAll(selettore)) {
-        if ('value' in el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')) el.value = testo;
-        else el.textContent = testo;
-      }
+  if (!regole.length) return [];
+  return page.evaluate((regole) => regole.map(({ selettore, testo }) => {
+    const els = document.querySelectorAll(selettore);
+    for (const el of els) {
+      if ('value' in el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')) el.value = testo;
+      else el.textContent = testo;
     }
-  }, regole);
+    return els.length;
+  }), regole);
 }
 
 // Riquadro di un elemento nelle coordinate della pagina intera (quelle della schermata fullPage).
@@ -206,6 +207,7 @@ export async function cattura({ cartella = RADICE, nome, lancia = (o) => puppete
   const layout = { pageW: viewport.width };
   const prodotti = []; // file prodotti, nell'ordine
   const daControllare = []; // { pagina, schermate, tipo, valore }
+  const sostituzioni = []; // { pagina, selettore, testo, quanti }
   try {
     let browser;
     try {
@@ -259,7 +261,8 @@ export async function cattura({ cartella = RADICE, nome, lancia = (o) => puppete
         if (online) await controllaAccesso(page, config, nome, profilo);
         await assesta();
         if (pg.waitMs) await pausa(pg.waitMs);
-        await sostituisci(page, regole);
+        const contati = await sostituisci(page, regole);
+        regole.forEach((r, i) => sostituzioni.push({ pagina: pg.name, ...r, quanti: contati[i] }));
 
         const voce = { pageH: await page.evaluate(() => document.documentElement.scrollHeight) };
         layout[pg.name] = voce;
@@ -344,7 +347,7 @@ export async function cattura({ cartella = RADICE, nome, lancia = (o) => puppete
     fs.writeFileSync(fileLayout, JSON.stringify(layout, null, 1) + '\n');
     const fileRapporto = path.join(dir, 'out', 'qa', 'cattura.md');
     fs.mkdirSync(path.dirname(fileRapporto), { recursive: true });
-    fs.writeFileSync(fileRapporto, rapporto({ nome, config, prodotti: [...new Set(prodotti)], daControllare }));
+    fs.writeFileSync(fileRapporto, rapporto({ nome, config, prodotti: [...new Set(prodotti)], daControllare, sostituzioni }));
 
     log(`Fatto: ${new Set(prodotti).size} immagini in ${relativo(cartella, live)}/, coordinate in ${relativo(cartella, fileLayout)}.`);
     if (daControllare.length) {
@@ -359,7 +362,7 @@ export async function cattura({ cartella = RADICE, nome, lancia = (o) => puppete
   }
 }
 
-function rapporto({ nome, config, prodotti, daControllare }) {
+function rapporto({ nome, config, prodotti, daControllare, sostituzioni = [] }) {
   const righe = [
     `# Cattura delle schermate: ${nome}`,
     '',
@@ -377,6 +380,14 @@ function rapporto({ nome, config, prodotti, daControllare }) {
     righe.push('', 'Se il dato è vero (di un cliente o di una persona), aggiungi una regola in «sostituisci» di cattura.json e rifai la cattura; se è inventato, va bene così.');
   } else {
     righe.push('Nessun dato riconosciuto.');
+  }
+  righe.push('', '## Sostituzioni', '');
+  if (sostituzioni.length) {
+    righe.push('| Pagina | Selettore | Testo inventato | Elementi cambiati |', '|---|---|---|---|');
+    for (const r of sostituzioni) righe.push(`| ${r.pagina} | \`${r.selettore}\` | ${r.testo} | ${r.quanti} |`);
+    righe.push('', 'Le regole generali valgono su ogni pagina: controlla che cambino solo gli elementi giusti (0 = la regola lì non trova nulla).');
+  } else {
+    righe.push('Nessuna regola in «sostituisci».');
   }
   righe.push('', '## Immagini', '', ...prodotti.map((f) => `- ${f}`), '');
   return righe.join('\n');

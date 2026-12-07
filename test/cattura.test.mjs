@@ -121,6 +121,12 @@ test('locale: tre schermate a 2x, i ritagli e live-layout.json con le chiavi dei
   assert.ok(layout.progetti.pageH >= 1080);
   // nessuna cartella provvisoria rimasta
   assert.deepEqual(fs.readdirSync(path.join(dir, 'out')).filter((f) => f.startsWith('.cattura')), []);
+  // il rapporto conta le sostituzioni pagina per pagina: una regola generale che non trova nulla, o che cambia la
+  // pagina sbagliata, si vede subito
+  const rapporto = fs.readFileSync(path.join(dir, 'out', 'qa', 'cattura.md'), 'utf8');
+  assert.match(rapporto, /## Sostituzioni/);
+  assert.match(rapporto, /^\| progetti \| `\.cliente` \| Rossi Arredamenti \| 1 \|$/m, rapporto);
+  assert.match(rapporto, /^\| dettaglio \| `\.cliente` \| Rossi Arredamenti \| 0 \|$/m, rapporto);
 });
 
 // ───────────── modo online ─────────────
