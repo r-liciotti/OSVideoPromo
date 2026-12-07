@@ -115,6 +115,44 @@ test('senza uv, con musica.inizio nel piano: battiti in tempo del video (spostat
   assert.equal(piano.musica.inizio, inizio);
 });
 
+test('ritmo.json annota sempre il brano analizzato e «inizio», anche 0', { skip: NO_BRANO }, () => {
+  togliUv();
+  const dir = video('ritmo-annota', { musica: { id: BRANO } });
+  assert.equal(ritmo('ritmo-annota', BRANO).status, 0);
+  const j = leggi(path.join(dir, 'audio', 'ritmo.json'));
+  assert.deepEqual(j.brano, { id: BRANO });
+  assert.equal(j.inizio, 0);
+});
+
+test('brano diverso da piano.musica: il piano passa al brano analizzato, «inizio» si toglie, con un avviso', { skip: NO_BRANO }, () => {
+  togliUv();
+  const dir = video('ritmo-cambio', { musica: { id: 'bgm/vecchio', volume: 0.3, inizio: 4.2 } });
+  const r = ritmo('ritmo-cambio', BRANO);
+  assert.equal(r.status, 0, r.testo);
+  assert.match(r.stdout, /AVVISO: .*bgm\/vecchio.*bgm\/house-vibez/);
+  assert.match(r.stdout, /inizio/);
+  const piano = leggi(path.join(dir, 'piano.json'));
+  assert.equal(piano.musica.id, BRANO);
+  assert.equal(piano.musica.file, undefined);
+  assert.equal(piano.musica.inizio, undefined, 'l\'inizio del brano vecchio non vale per il nuovo');
+  assert.equal(piano.musica.volume, 0.3, 'il volume resta');
+  const j = leggi(path.join(dir, 'audio', 'ritmo.json'));
+  assert.equal(j.inizio, 0);
+  assert.equal(j.battiti[0], 0, 'battiti del brano nuovo dall\'inizio, non spostati');
+  assert.deepEqual(piano.musica.battiti, j.battiti);
+});
+
+test('piano.musica con un file e analisi di un id: il file si sostituisce con l\'id', { skip: NO_BRANO }, () => {
+  togliUv();
+  const dir = video('ritmo-cambio-file', { musica: { file: 'audio/brano.wav' } });
+  const r = ritmo('ritmo-cambio-file', BRANO);
+  assert.equal(r.status, 0, r.testo);
+  assert.match(r.stdout, /AVVISO: /);
+  const piano = leggi(path.join(dir, 'piano.json'));
+  assert.equal(piano.musica.id, BRANO);
+  assert.equal(piano.musica.file, undefined);
+});
+
 test('senza uv e un brano senza bpm (file): esce con «Ritmo non disponibile per questo brano»', () => {
   togliUv();
   const dir = video('ritmo-senza-bpm');
@@ -160,7 +198,7 @@ test('con uv (finto): lancia «uv run --no-build --python 3.11 --with librosa --
   assert.ok(fs.existsSync(argomenti[9]));
   assert.ok(argomenti[10].endsWith('.wav'), 'il brano arriva a librosa come WAV mono (lo legge qualunque formato)');
   const j = leggi(path.join(dir, 'audio', 'ritmo.json'));
-  assert.deepEqual(j, { ...RISPOSTA, origine: 'librosa' });
+  assert.deepEqual(j, { ...RISPOSTA, origine: 'librosa', brano: { id: BRANO }, inizio: 0 });
   assert.deepEqual(leggi(path.join(dir, 'piano.json')).musica.battiti, RISPOSTA.battiti);
   assert.ok(!r.stdout.includes('AVVISO'));
   assert.deepEqual(fs.readdirSync(path.join(dir, 'audio')), ['ritmo.json'], 'nessun file provvisorio rimasto');

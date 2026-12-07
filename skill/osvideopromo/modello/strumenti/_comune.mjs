@@ -203,3 +203,36 @@ export function agganciaAlBattito(fineScena, battiti, tolleranza = 4) {
   const vicini = battiti.filter((b) => b >= fineScena && b <= fineScena + tolleranza);
   return vicini.length ? Math.min(...vicini) : fineScena;
 }
+
+// ───────────── Musica e ritmo ─────────────
+// La musica del piano come { id } o { file } (assoluto: un file relativo si legge dalla cartella del video, come in
+// suoni.mjs); null se il piano non ha musica. piano.musica può essere una stringa (id o file), come in suoni.mjs.
+export function branoDellaMusica(musica, dir) {
+  if (!musica) return null;
+  const m = typeof musica === 'string' ? (fs.existsSync(path.resolve(dir, musica)) ? { file: musica } : { id: musica }) : musica;
+  if (m.id) return { id: m.id };
+  if (m.file) return { file: path.resolve(dir, m.file) };
+  return null;
+}
+
+export const stessoBrano = (a, b) => Boolean(a && b) && (a.id ? a.id === b.id : Boolean(a.file) && path.resolve(a.file) === path.resolve(b.file ?? ''));
+export const nomeBrano = (b) => b?.id ?? (b?.file ? path.basename(b.file) : 'nessuno');
+
+// Confronta audio/ritmo.json (scritto da ritmo.mjs) con piano.musica: → null se vanno d'accordo (o se manca uno dei
+// due), altrimenti il motivo, in una frase. I battiti di ritmo.json valgono solo per quel brano e quell'«inizio».
+export function differenzaRitmo(dir, piano) {
+  const file = path.join(dir, 'audio', 'ritmo.json');
+  const musica = branoDellaMusica(piano.musica, dir);
+  if (!musica || !fs.existsSync(file)) return null;
+  let ritmo;
+  try {
+    ritmo = JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch {
+    return 'audio/ritmo.json non è leggibile';
+  }
+  if (!ritmo.brano) return 'audio/ritmo.json non dice di quale brano sono i battiti';
+  if (!stessoBrano(ritmo.brano, musica)) return `i battiti sono del brano ${nomeBrano(ritmo.brano)}, ma piano.musica è ${nomeBrano(musica)}`;
+  const inizioPiano = (typeof piano.musica === 'object' ? piano.musica.inizio : 0) ?? 0;
+  if ((ritmo.inizio ?? 0) !== inizioPiano) return `musica.inizio è cambiato dopo l'analisi del ritmo (${ritmo.inizio ?? 0} s nell'analisi, ${inizioPiano} s nel piano)`;
+  return null;
+}

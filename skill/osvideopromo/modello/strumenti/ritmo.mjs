@@ -3,8 +3,13 @@
 //   id del brano: quello del catalogo di os-engine (per esempio bgm/house-vibez) o di suoni-extra.json;
 //   file audio: un percorso (assoluto, o relativo alla cartella di lavoro).
 // Scrive video/<nome>/audio/ritmo.json:
-//   { bpm, fase, battiti: [s], colpi: { kick: [s], snare: [s], hihat: [s] }, origine: "librosa" | "catalogo" }
+//   { bpm, fase, battiti: [s], colpi: { kick: [s], snare: [s], hihat: [s] }, origine: "librosa" | "catalogo",
+//     brano: { id } | { file }, inizio: s }
 // e mette i battiti (secondi) in piano.json, «musica.battiti»: monta-audio.mjs vi aggancia i tagli delle scene.
+// «brano» e «inizio» dicono per quale musica valgono i battiti: render.mjs avvisa e monta-audio.mjs si ferma se
+// piano.musica non è più quella.
+// Se piano.musica è un altro brano, il piano passa al brano analizzato (volume e il resto restano) e «inizio» si toglie
+// (era un secondo del brano vecchio), con un AVVISO: così musica e battiti sono sempre dello stesso brano.
 // Con uv (scaricato da prepara.mjs) l'analisi la fa librosa (ritmo.py). Senza uv, o se l'analisi non riesce, si usano i
 // bpm del catalogo: battiti a passo fisso dall'istante 0, nessun colpo di batteria, e un avviso. Un brano senza bpm
 // e senza uv non ha ritmo: errore.
@@ -15,7 +20,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaSuoni, elencoSuoni, percorsoSuono, scaricaSuoni } from 'os-engine/suoni';
-import { RADICE, cartellaVideo, durataAudio, esci, ffmpeg, leggiJson, scriviJson } from './_comune.mjs';
+import { RADICE, branoDellaMusica, cartellaVideo, durataAudio, esci, ffmpeg, leggiJson, nomeBrano, scriviJson, stessoBrano } from './_comune.mjs';
 import { suoniExtra } from './suoni.mjs';
 import { percorsoUv } from './uv.mjs';
 
@@ -94,6 +99,13 @@ const dir = cartellaVideo(nome);
 const filePiano = path.join(dir, 'piano.json');
 const piano = leggiJson(filePiano);
 const { file, bpm, id } = await trovaBrano(brano);
+const analizzato = id ? { id } : { file };
+const precedente = branoDellaMusica(piano.musica, dir);
+if (precedente && !stessoBrano(precedente, analizzato)) {
+  const { id: _id, file: _file, inizio: vecchioInizio, battiti: _battiti, ...resto } = typeof piano.musica === 'object' ? piano.musica : {};
+  piano.musica = { ...resto, ...analizzato };
+  console.log(`AVVISO: il piano aveva la musica ${nomeBrano(precedente)}: ora è ${nomeBrano(analizzato)}, il brano analizzato${vecchioInizio ? `; «inizio» (${vecchioInizio} s del brano vecchio) tolto: se serve, rimettilo in piano.musica e rilancia ritmo.mjs` : ''}`);
+}
 const dirAudio = path.join(dir, 'audio');
 fs.mkdirSync(dirAudio, { recursive: true });
 
@@ -114,12 +126,12 @@ if (!ritmo) {
 // musica.inizio (secondi del brano da cui parte la musica, vedi suoni.mjs): gli istanti passano al tempo del video,
 // cioè meno inizio, e quelli prima dell'inizio si tolgono. Così beatF(n) e i tagli restano sul battito vero.
 const inizio = piano.musica?.inizio ?? 0;
+ritmo = { ...ritmo, brano: analizzato, inizio };
 if (inizio > 0) {
   const sposta = (elenco) => elenco.map((t) => arrotonda(t - inizio)).filter((t) => t >= 0);
   const periodo = 60 / ritmo.bpm;
   ritmo = {
     ...ritmo,
-    inizio,
     fase: arrotonda((((ritmo.fase - inizio) % periodo) + periodo) % periodo),
     battiti: sposta(ritmo.battiti),
     colpi: Object.fromEntries(Object.entries(ritmo.colpi).map(([k, v]) => [k, sposta(v)])),
@@ -128,7 +140,7 @@ if (inizio > 0) {
 
 scriviJson(path.join(dirAudio, 'ritmo.json'), ritmo);
 // la musica del piano resta com'è (id, volume…): si aggiungono solo i battiti; se il piano non ha ancora musica, è questo brano
-piano.musica = { ...(piano.musica ?? (id ? { id } : { file })), battiti: ritmo.battiti };
+piano.musica = { ...(typeof piano.musica === 'object' && piano.musica ? piano.musica : analizzato), battiti: ritmo.battiti };
 scriviJson(filePiano, piano);
 
 console.log(`Ritmo: ${ritmo.bpm} bpm, ${ritmo.battiti.length} battiti${ritmo.colpi.kick.length ? `, ${ritmo.colpi.kick.length} kick` : ''} (${ritmo.origine}) → ${path.relative(RADICE, path.join(dirAudio, 'ritmo.json')).split(path.sep).join('/')}`);
