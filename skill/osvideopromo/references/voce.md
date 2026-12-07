@@ -95,7 +95,9 @@ La risposta contiene `audio_url`, `duration` (secondi) e, se ci sono, i tempi di
 ## Scaricare e montare
 
 1. Subito, perché gli indirizzi scadono: `node strumenti/scarica-audio.mjs <nome>`. Scarica `audio/S01.mp3`, …,
-   avvisa se la durata reale è diversa da quella dichiarata e annota `file` e `durataReale` in `heygen.json`.
+   avvisa se la durata reale è diversa da quella dichiarata e annota `file`, `durataReale` e `scaricato` (impronta
+   dell'indirizzo) in `heygen.json`. Una scena con un indirizzo nuovo (rigenerata) si riscarica da sola; le altre no.
+   Lo strumento non chiama mai HeyGen: scarica solo audio già generati.
 2. Poi `node strumenti/monta-audio.mjs <nome>`. Comanda la voce:
    - ogni scena dura pausa prima (0,7 s) + voce + pausa dopo (0,4 s), a fotogrammi interi, almeno `durataMinima`;
    - se in `piano.musica.battiti` (secondi) c'è un battito entro 4 fotogrammi dopo la fine della scena, il taglio va
@@ -140,5 +142,6 @@ export const Video = () => (
 ## Se il copione cambia dopo la generazione
 
 - Rigenerare solo la voce della scena cambiata (una chiamata, con l'ok dell'utente).
-- Aggiornare `audio/heygen.json` per quella scena e cancellare il suo vecchio `audio/Sxx.*`.
+- Aggiornare `audio/heygen.json` per quella scena con la risposta nuova (il suo `audio_url` nuovo basta perché
+  `scarica-audio.mjs` riscarichi la scena: non serve cancellare a mano il vecchio `audio/Sxx.*`).
 - Rilanciare `scarica-audio.mjs`, poi `monta-audio.mjs`.

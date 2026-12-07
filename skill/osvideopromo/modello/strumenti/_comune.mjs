@@ -1,4 +1,5 @@
 // Funzioni condivise dagli strumenti della skill. Solo Node (niente bash né Python): girano uguali su Mac e Windows.
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -251,4 +252,20 @@ export function avvisoRitmo(dir, piano, nome) {
   if (!motivo) return null;
   const brano = branoDellaMusica(piano.musica, dir);
   return `${motivo}: i tagli non cadono più sul battito; rilancia ritmo.mjs ${nome} ${brano.id ?? brano.file}`;
+}
+
+// ───────────── Rete ─────────────
+// Impronta di un indirizzo (SHA-256, 16 caratteri): si annota al posto dell'indirizzo, che non si scrive nei registri.
+export const improntaIndirizzo = (url) => createHash('sha256').update(String(url)).digest('hex').slice(0, 16);
+
+// fetch con un tempo massimo: una rete bloccata non lascia lo strumento appeso. Oltre il tempo, un errore chiaro
+// («nessuna risposta in N s»); l'indirizzo non compare mai nel messaggio.
+export const SECONDI_RETE = 120;
+export async function scaricaConTempo(url, { secondi = SECONDI_RETE, ...opzioni } = {}) {
+  try {
+    return await fetch(url, { ...opzioni, signal: AbortSignal.timeout(secondi * 1000) });
+  } catch (e) {
+    if (e.name === 'TimeoutError' || e.name === 'AbortError') throw new Error(`nessuna risposta in ${secondi} s`);
+    throw new Error(e.cause?.code ?? e.message);
+  }
 }

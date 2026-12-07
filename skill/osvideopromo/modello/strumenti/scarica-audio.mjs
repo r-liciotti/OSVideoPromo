@@ -3,12 +3,15 @@
 // Legge video/<nome>/audio/heygen.json, scritto dalla skill con le risposte di create_speech_without_player:
 //   { "S01": { "audio_url": "…", "duration": 12.34, "request_id": "…", "tempiParole": true,
 //              "tempi": [["Il", 0.05], ["nostro", 0.2], …] }, … }
-// Scrive audio/S01.mp3 … (un file già presente non si riscarica), controlla che la durata reale corrisponda a quella
-// dichiarata e annota in heygen.json «file» e «durataReale». Gli indirizzi non si stampano mai.
+// Scrive audio/S01.mp3 …, controlla che la durata reale corrisponda a quella dichiarata e annota in heygen.json «file»,
+// «durataReale» e «scaricato» (impronta SHA-256 dell'indirizzo da cui viene il file). Un file già presente non si
+// riscarica solo se «scaricato» è l'impronta dell'audio_url attuale: una scena rigenerata (risposta nuova, indirizzo
+// nuovo) si riscarica sempre. Lo strumento non chiama mai HeyGen: scarica soltanto audio già generati.
+// Gli indirizzi non si stampano mai. Ogni download ha un tempo massimo (scaricaConTempo, 120 s).
 // Adattato da strumenti/scarica-audio.mjs di videocorsi.
 import fs from 'node:fs';
 import path from 'node:path';
-import { cartellaVideo, durataAudio, esci, leggiJson, scriviJson } from './_comune.mjs';
+import { cartellaVideo, durataAudio, esci, improntaIndirizzo, leggiJson, scaricaConTempo, scriviJson } from './_comune.mjs';
 
 const nome = process.argv[2];
 const dir = cartellaVideo(nome);
@@ -34,17 +37,24 @@ for (const s of piano.scene) {
   }
   const ext = (indirizzo.pathname.match(/\.(mp3|wav|m4a|aac|ogg)$/i)?.[1] ?? 'mp3').toLowerCase();
   const dest = path.join(dir, 'audio', `${s.id}.${ext}`);
-  if (!fs.existsSync(dest)) {
+  const impronta = improntaIndirizzo(h.audio_url);
+  if (!fs.existsSync(dest) || h.scaricato !== impronta) {
     let r;
     try {
-      r = await fetch(indirizzo);
+      r = await scaricaConTempo(indirizzo);
     } catch (e) {
-      esci(`${s.id}: download non riuscito (${e.cause?.code ?? e.message}). Controlla la connessione; non rigenerare la voce senza chiedere all'utente.`);
+      esci(`${s.id}: download non riuscito (${e.message}). Controlla la connessione; non rigenerare la voce senza chiedere all'utente.`);
     }
     if (!r.ok) esci(`${s.id}: download non riuscito (HTTP ${r.status}). L'indirizzo potrebbe essere scaduto: chiedere all'utente prima di rigenerare.`);
     const provvisorio = `${dest}.parziale`;
-    fs.writeFileSync(provvisorio, Buffer.from(await r.arrayBuffer()));
+    try {
+      fs.writeFileSync(provvisorio, Buffer.from(await r.arrayBuffer()));
+    } catch (e) {
+      fs.rmSync(provvisorio, { force: true });
+      esci(`${s.id}: download interrotto (${e.name === 'TimeoutError' ? 'nessuna risposta in tempo' : e.message}). Riprova; non rigenerare la voce senza chiedere all'utente.`);
+    }
     fs.renameSync(provvisorio, dest);
+    h.scaricato = impronta;
   }
   let reale;
   try {

@@ -3,11 +3,14 @@
 // Niente rete: gli audio «HeyGen» sono toni generati con l'FFmpeg di os-engine e già presenti in audio/, i dati delle
 // risposte stanno in test/dati/heygen-prova.json.
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { execFile, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
+import http from 'node:http';
 import path from 'node:path';
 import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
+import { promisify } from 'node:util';
 import { ffmpeg, percorsoFfmpeg } from 'os-engine/ffmpeg';
 import { RADICE_REPO, SKILL, cartellaDiLavoro } from './area.mjs';
 
@@ -24,6 +27,9 @@ function strumento(nome, ...argomenti) {
 const dirVideo = (nome) => path.join(CARTELLA, 'video', nome);
 const leggiJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
 const scriviJson = (file, dati) => fs.writeFileSync(file, JSON.stringify(dati, null, 2));
+
+// impronta di un indirizzo HeyGen (SHA-256, 16 caratteri): quella che scarica-audio annota in «scaricato»
+const impronta = (url) => createHash('sha256').update(url).digest('hex').slice(0, 16);
 
 const VOCE = { voiceId: 'voce-prova', nome: 'Prova', language: 'it', speed: 1 };
 const SCENE = [
@@ -44,7 +50,9 @@ function videoConVoce(nome, campi = {}) {
   for (const [id, h] of Object.entries(heygen)) {
     ffmpeg(['-f', 'lavfi', '-i', `sine=f=1000:sample_rate=48000:d=${h.duration}`, '-ar', '48000', '-ac', '1', path.join(audio, `${id}.wav`)]);
   }
-  fs.copyFileSync(HEYGEN_PROVA, path.join(audio, 'heygen.json'));
+  // gli audio sono già «scaricati»: heygen.json annota l'impronta dell'indirizzo da cui vengono
+  for (const h of Object.values(heygen)) h.scaricato = impronta(h.audio_url);
+  scriviJson(path.join(audio, 'heygen.json'), heygen);
   return dir;
 }
 
@@ -151,6 +159,60 @@ test('scarica-audio + monta-audio: tempi guidati dalla voce, voce mai stirata, n
   assert.ok(Math.abs(somma - (1.5 + 2.2)) <= 1 / FPS, `voce nella traccia ${somma} s, attesi 3,7 s`);
   assert.ok(Math.abs(tratti[0][0] - 21 / FPS) <= 1 / FPS, `S01 parte a ${tratti[0][0]} s`);
   assert.ok(Math.abs(tratti[1][0] - (78 + 21) / FPS) <= 1 / FPS, `S02 parte a ${tratti[1][0]} s`);
+});
+
+test('scarica-audio: una scena rigenerata (indirizzo nuovo in heygen.json) si riscarica; le altre no (server locale)', async () => {
+  // due «voci» diverse per S01 (1,5 s e poi 1,9 s dopo la rigenerazione), una per S02
+  const tmp = path.join(CARTELLA, '.prova-server');
+  fs.mkdirSync(tmp, { recursive: true });
+  const toni = { '/v1/S01.wav': 1.5, '/v2/S01.wav': 1.9, '/v1/S02.wav': 2.2 };
+  for (const [url, d] of Object.entries(toni)) {
+    const f = path.join(tmp, url.replace(/\//g, '-') );
+    ffmpeg(['-f', 'lavfi', '-i', `sine=f=1000:sample_rate=48000:d=${d}`, '-ar', '48000', '-ac', '1', f]);
+  }
+  const richieste = [];
+  const server = http.createServer((req, res) => {
+    richieste.push(req.url);
+    const f = path.join(tmp, req.url.replace(/\//g, '-'));
+    if (!toni[req.url]) return res.writeHead(404).end();
+    res.writeHead(200, { 'content-type': 'audio/wav' }).end(fs.readFileSync(f));
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const lancia = () => promisify(execFile)(process.execPath, [path.join(CARTELLA, 'strumenti', 'scarica-audio.mjs'), 'voce-rigenerata'], { cwd: CARTELLA, encoding: 'utf8' });
+  try {
+    const base = `http://127.0.0.1:${server.address().port}`;
+    const dir = videoConVoce('voce-rigenerata');
+    for (const id of ['S01', 'S02']) fs.rmSync(path.join(dir, 'audio', `${id}.wav`));
+    const fileH = path.join(dir, 'audio', 'heygen.json');
+    const h = leggiJson(fileH);
+    h.S01.audio_url = `${base}/v1/S01.wav`;
+    h.S02.audio_url = `${base}/v1/S02.wav`;
+    delete h.S01.scaricato;
+    delete h.S02.scaricato;
+    scriviJson(fileH, h);
+
+    const primo = await lancia();
+    assert.ok(!primo.stdout.includes('127.0.0.1'), `indirizzo nel registro:\n${primo.stdout}`);
+    assert.deepEqual(richieste.sort(), ['/v1/S01.wav', '/v1/S02.wav']);
+    assert.ok(Math.abs(leggiJson(fileH).S01.durataReale - 1.5) < 0.01);
+
+    // di nuovo, senza cambiamenti: nessun download
+    richieste.length = 0;
+    await lancia();
+    assert.deepEqual(richieste, []);
+
+    // S01 rigenerata: heygen.json ha la risposta nuova (indirizzo e durata), il file vecchio è ancora lì
+    const h2 = leggiJson(fileH);
+    h2.S01 = { ...h2.S01, audio_url: `${base}/v2/S01.wav`, duration: 1.9 };
+    scriviJson(fileH, h2);
+    const terzo = await lancia();
+    assert.deepEqual(richieste, ['/v2/S01.wav'], 'solo la scena rigenerata');
+    assert.ok(Math.abs(leggiJson(fileH).S01.durataReale - 1.9) < 0.01, 'la durata è quella della voce nuova');
+    assert.match(terzo.stdout, /OK +S01: 1\.90 s/);
+    assert.ok(!terzo.stdout.includes('127.0.0.1'));
+  } finally {
+    server.close();
+  }
 });
 
 test("w('prodotto') dà il fotogramma della parola da heygen.json", () => {
