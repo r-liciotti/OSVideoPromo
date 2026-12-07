@@ -121,3 +121,16 @@ test('preparazione.md: Node privato e lettura dell\'esito di prepara.mjs --contr
     assert.ok(testo.includes(t), `preparazione.md: manca ${t}`);
   }
 });
+
+test('modo «browser dell\'utente»: in cattura.md (§6), nella fase 0 di SKILL.md e in pipeline.md', () => {
+  const cattura = leggi(path.join(SKILL, 'references', 'cattura.md'));
+  for (const t of ['## 6. Browser dell\'utente', 'finestra.mjs', 'devicePixelRatio === 2', 'screencapture -x -o -l',
+    'Claude sta lavorando qui', 'ha iniziato il debug del browser', 'bordo arancione', 'Mai salvare modifiche',
+    'Niente `live-layout.json`', 'Windows', 'Mouse fuori dalla pagina']) {
+    assert.ok(cattura.includes(t), `cattura.md: manca ${t}`);
+  }
+  for (const f of ['SKILL.md', path.join('references', 'pipeline.md')]) {
+    const testo = leggi(path.join(SKILL, f));
+    for (const t of ['browser dell\'utente', 'finestra.mjs', 'cattura.md']) assert.ok(testo.includes(t), `${f}: manca ${t}`);
+  }
+});

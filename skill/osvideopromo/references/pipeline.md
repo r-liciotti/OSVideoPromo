@@ -63,7 +63,11 @@ Le decisioni della fase 0 di OSVideoPromo (vedi `SKILL.md`):
   `"modo": "online"`, `BASE` e `login` (`url` e `pronto`); ③ `node strumenti/cattura.mjs <nome> --login`, e il
   login lo fa l'utente nella finestra di Chrome (Claude non vede, non scrive e non chiede password); ④ solo dopo le
   schermate, `node strumenti/cattura.mjs <nome>`. La sessione resta per le fasi successive; se scade, «Accesso
-  scaduto» e si rifà il ③.
+  scaduto» e si rifà il ③. Se il servizio rifiuta il login dalla finestra di Chrome (Shopify, Google: rifiutano i
+  browser automatici) → modo **browser dell'utente** (solo Mac, [cattura.md](cattura.md) §6): Chrome vero
+  dell'utente guidato con Claude in Chrome, finestra sullo schermo Retina, `node strumenti/finestra.mjs`, pulizia
+  degli elementi dell'estensione con un ritaglio uguale per tutte, dati tagliati fuori, niente salvataggi nell'app,
+  coordinate misurate sulle PNG. Su Windows: schermate fatte dall'utente.
 
 Nella creazione autonoma Claude decide i punti non indicati e li scrive nella specifica, senza chiedere conferma
 (la voce sì o no però si chiede, se l'utente non l'ha detto: costa crediti). Se l'utente ha scelto la musica, prima
@@ -261,7 +265,9 @@ pagina.
 **Come** (tutto il dettaglio in `references/cattura.md`):
 
 1. Modo locale: si avvia l'app del progetto con il suo comando (le app desktop: strumento di cattura delle finestre,
-   stessi tre prodotti). Modo online: la sessione del login fatto dall'utente.
+   stessi tre prodotti). Modo online: la sessione del login fatto dall'utente. Modo browser dell'utente: uno
+   scatto per stato con `node strumenti/finestra.mjs`, poi pulizia e mascheramento (`references/cattura.md`, §6);
+   qui il punto 2 non vale e le coordinate si misurano sulle PNG pulite.
 2. Si scrive `video/<nome>/cattura.json` (indirizzo, pagine, selettori, sostituzioni dei dati) e si lancia
    `node strumenti/cattura.mjs <nome>`, che produce i tre pezzi:
    - **schermata intera a 2x**: finestra 1920×1080, `deviceScaleFactor: 2`; prima dello scatto si aspettano i

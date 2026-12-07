@@ -122,7 +122,10 @@ Nello stesso giro di domande del modo (1-3 domande per volta, mai ripetere ciò 
 
 - **Modo della cattura.** Cartella del progetto → **locale** (l'app si avvia sul computer con dati inventati);
   indirizzo → **online** (il login lo fa l'utente in una finestra di Chrome). Si deduce da ciò che l'utente ha
-  dato; si chiede solo se ha dato entrambi o nessuno. Dettagli: `references/cattura.md`.
+  dato; si chiede solo se ha dato entrambi o nessuno. App dietro un login di terzi (admin di Shopify, Google…), che
+  rifiuta i browser automatici → **browser dell'utente** (solo Mac): si scattano le finestre del suo Chrome già
+  collegato con `node strumenti/finestra.mjs`, poi si puliscono e si mascherano (`references/cattura.md`, §6). Su
+  Windows: schermate fatte dall'utente. Dettagli: `references/cattura.md`.
 - **Voce narrante sì o no** (costa crediti HeyGen, quindi si chiede anche nella creazione autonoma, salvo che
   l'utente l'abbia già detto). **Non con Ink Press**: il modello ha tempi fissi sul battito e non prevede la voce;
   se l'utente vuole il modello e la voce, si spiega e si propone la creazione autonoma o insieme.
@@ -361,6 +364,7 @@ Gli strumenti, in `strumenti/` della cartella di lavoro:
 |---|---|
 | `nuovo-video.mjs <nome> [--modello inkpress\|vuoto] [--voce]` | crea `video/<nome>/` (vuoto o dal modello Ink Press; `--voce` solo con il modello vuoto) |
 | `cattura.mjs <nome> [--login]` | schermate, ritagli e `live-layout.json` da `cattura.json` (`references/cattura.md`); usa `chrome.mjs` per trovare il Chrome con finestra |
+| `finestra.mjs <nome> --titolo "…" --file <nn-nome>.png` (`--elenco`) | solo Mac, modo «browser dell'utente»: scatta una finestra del Chrome dell'utente in `public/textures/grezze/`, dice la scala e avvisa se non è 2x (`references/cattura.md`, §6) |
 | `fotogrammi.mjs <nome> [--scene S01,S03] [--frame 0 120 …] [--singoli] [--tag nome]` | fogli di controllo in `out/qa/<tag>/` (6 istanti per foglio) e, con `--singoli`, i fotogrammi a 1920×1080 |
 | `render.mjs <nome> [--bozza] [--senza-musica] [--senza-cache]` | render a pezzi con cache (`pezzi.mjs`); `--studio` per l'anteprima nel browser (si chiude con Ctrl+C) |
 | `suoni.mjs` | non si lancia: mescola voce, musica ed effetti del piano in `public/audio/traccia.wav` (lo usano `render.mjs` e `monta-audio.mjs`) |

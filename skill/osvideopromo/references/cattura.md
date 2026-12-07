@@ -1,14 +1,19 @@
 # Cattura delle schermate
 
 Le schermate vere dell'app sono il materiale di ogni promo: la pagina intera a 2x, i ritagli degli elementi e le
-coordinate (`live-layout.json`). Le fa `strumenti/cattura.mjs`, in due modi:
+coordinate (`live-layout.json`). Le fa `strumenti/cattura.mjs`, in due modi, più un terzo modo di ripiego:
 
 - **locale**: l'utente dà la cartella del progetto. L'app gira sul computer, con dati inventati, e si cattura da
   `localhost`;
 - **online**: l'utente dà un indirizzo. L'app è in rete e chiede il login: lo fa **l'utente** in una finestra di
   Chrome, poi la cattura usa lo stesso profilo senza finestra.
 
-Il modo si sceglie all'inizio: cartella del progetto → locale; indirizzo → online.
+- **browser dell'utente** (solo Mac): l'app sta dietro un login di terzi (admin di Shopify, Google…) che rifiuta i
+  browser automatici. Si scattano le finestre del Chrome vero dell'utente, già collegato (§6).
+
+Il modo si sceglie all'inizio: cartella del progetto → locale; indirizzo → online. Se il login online viene
+rifiutato (Shopify e Google rifiutano sia la finestra di `cattura.mjs --login` sia il Chrome degli strumenti di
+sviluppo), si passa al browser dell'utente.
 
 **Regola di sempre: mai dati reali di clienti nelle schermate.** Dati inventati, account dimostrativo, meglio su un
 ambiente di prova. Nel dubbio, si chiede all'utente prima di usare una schermata.
@@ -55,7 +60,8 @@ ambiente di prova. Nel dubbio, si chiede all'utente prima di usare una schermata
 - `name` della pagina: chiave in `live-layout.json` e inizio dei nomi dei file (`<name>-full.png`).
 - `boxes`: solo coordinate (in `live-layout.json` → `<name>.boxes.<key>`); con `all: true` tutte quelle trovate
   (fino a `max`), altrimenti la prima.
-- `cutouts`: PNG dell'elemento più coordinate. `all: true` → `card1.png`, `card2.png`…; `parent: true` prende il
+- `cutouts`: PNG dell'elemento più coordinate (in `live-layout.json` `<name>.cutouts` è un **elenco** di
+  `{ file, x, y, w, h }`, non un oggetto per nome). `all: true` → `card1.png`, `card2.png`…; `parent: true` prende il
   contenitore dell'elemento; `omitBackground: true` lo dà su fondo trasparente (elementi sospesi sopra la pagina).
 - `hideForEmptyPlate`: altra schermata `<name>-empty.png` con quegli elementi nascosti (fondo per le inquadrature in
   cui volano dentro).
@@ -64,6 +70,7 @@ ambiente di prova. Nel dubbio, si chiede all'utente prima di usare una schermata
 - `login` (solo online): `url` della pagina di accesso e `pronto`, un selettore che c'è **solo da collegati**
   (menu dell'utente, nome in alto). Deve esserci su ogni pagina catturata.
 - `sostituisci`: vedi §4. Anche dentro una pagina, per le regole che valgono solo lì.
+- Per il solo `--login` `PAGES` può essere vuoto: le pagine servono solo alla cattura.
 
 Per il modello Ink Press i nomi (`projects-full`, `detail-full`, `card1`…) sono quelli di `references/inkpress.md`;
 il file delle coordinate esce in `src/live-layout.json`: copiarlo in `src/aifl/live-layout.json` del modello.
@@ -120,11 +127,15 @@ nuovo (i campi di input il valore). Le regole generali valgono per tutte le pagi
 - Selettori precisi (la cella del nome, non la riga intera): sostituire un contenitore cancella anche il resto.
 - Testi coerenti tra le pagine (lo stesso cliente inventato ha lo stesso nome ovunque) e della stessa lunghezza
   circa, per non rompere l'impaginazione.
+- **Le regole generali valgono su tutte le pagine**: una regola di posizione (`main p:nth-of-type(1)`) cambia anche
+  l'elemento sbagliato di un'altra pagina. Le regole che servono a una pagina sola si mettono dentro quella pagina.
+  Il rapporto (§5) conta gli elementi cambiati da ogni regola in ogni pagina: si controlla quel conteggio.
 - Le sostituzioni si vedono nei fogli di controllo del video: si dice all'utente quali sono.
 
 ## 5. Il rapporto: `out/qa/cattura.md`
 
-Dopo ogni cattura riuscita: le immagini prodotte e i **dati personali rimasti** nel testo visibile (dopo le
+Dopo ogni cattura riuscita: le immagini prodotte, le **sostituzioni** (pagina, regola, elementi cambiati) e i
+**dati personali rimasti** nel testo visibile (dopo le
 sostituzioni): email, telefoni italiani, IBAN, codici fiscali, con pagina, schermata e tipo, segnati
 «da controllare». Il dato è scritto solo in parte. La cattura non si blocca: si legge il rapporto e
 
@@ -133,3 +144,47 @@ sostituzioni): email, telefoni italiani, IBAN, codici fiscali, con pagina, scher
   all'utente prima di usare la schermata.
 
 Nomi di persone, indirizzi e importi non si riconoscono da soli: si guardano le schermate, sempre.
+
+## 6. Browser dell'utente (app dietro un login di terzi, solo Mac)
+
+Per le app che si aprono solo dopo un login di terzi (admin di Shopify, account Google…): questi servizi rifiutano
+l'accesso dai browser automatici, cioè sia Chrome for Testing di `cattura.mjs --login` sia il Chrome degli strumenti
+di sviluppo. Allora si usa il Chrome vero dell'utente, dove è già collegato, e si scattano le sue finestre.
+
+**Solo Mac, per ora.** Su Windows lo si dice all'utente e si usano le schermate fatte da lui (a finestra intera, su
+uno schermo ad alta risoluzione), con la pulizia e il mascheramento dei punti 6-7.
+
+1. **Chrome dell'utente con Claude in Chrome.** Claude guida il Chrome dell'utente con l'estensione Claude in Chrome
+   (strumenti `mcp__claude-in-chrome__*`): apre le pagine, sceglie le schede dell'app. Il login lo ha già fatto
+   l'utente; Claude non vede e non chiede password.
+2. **Schermo Retina.** L'utente sposta la finestra di Chrome sullo schermo Retina del Mac. Si controlla con
+   JavaScript nella pagina: `devicePixelRatio === 2`. Con 1 le schermate escono a metà risoluzione.
+3. **Lo scatto.** `node strumenti/finestra.mjs <nome> --titolo "<parte del titolo della scheda>" --file
+   <nn-nome>.png`: trova la finestra di Chrome con quel titolo (script Swift con `CGWindowListCopyWindowInfo`),
+   la scatta con `screencapture -x -o -l <id>` in `video/<nome>/public/textures/grezze/`, stampa le misure e avvisa
+   «schermo non Retina» se la scala non è 2x. Su un MacBook 1792×1120 la finestra intera esce a 3584×2240 anche se
+   Chrome non è davanti. `node strumenti/finestra.mjs --elenco` mostra le finestre di Chrome con i loro titoli. Il
+   terminale deve avere il permesso «Registrazione schermo» (senza, i titoli sono vuoti).
+4. **Mouse fuori dalla pagina** prima di ogni scatto: si porta il puntatore in una zona vuota (fuori dalla finestra
+   o su un margine), altrimenti il cursore resta nella schermata.
+5. **Una pagina, uno stato, uno scatto.** Si nomina il file con un numero e ciò che mostra davvero
+   (`03-domande.png`). Prima di scrivere le didascalie si guarda ogni schermata: un nome può essere sbagliato (una
+   cattura chiamata «Retrò» mostrava il template Bold).
+6. **Pulizia degli elementi dell'estensione.** Ogni schermata porta:
+   - il **bordo arancione** intorno alla pagina, con un alone che entra di circa 85 px CSS;
+   - il riquadro **«Claude sta lavorando qui»** in alto al centro;
+   - la barra **«"Claude" ha iniziato il debug del browser»** sotto la barra degli indirizzi.
+
+   Si tolgono con **un ritaglio uguale per tutte le schermate** (per esempio x 220-1720, y 120-1020 in px CSS, cioè
+   il doppio in pixel), che toglie anche le barre di Shopify e il titolo della finestra; oppure si copre la zona con
+   il colore del fondo. Lo stesso ritaglio per tutte tiene coerenti le inquadrature. Le schermate pulite vanno in
+   `public/textures/live/`; quelle grezze restano in `grezze/` e non si consegnano. Il ritaglio lo fa uno script
+   Node del video con l'FFmpeg di os-engine (`crop`, `drawbox`; non c'è `boxblur`, c'è `gblur`), da poter rifare.
+7. **Mascheramento dei dati.** Nome del negozio, etichette di prova («TEST…», «Proviamo»), ordini, dati personali:
+   si **taglia fuori** la zona con il ritaglio o si inquadra una parte della pagina che non li contiene. La sfocatura
+   è l'ultima scelta: nel video si legge come una macchia, cioè come censura. Si annota in `spec.md` ogni dato
+   tolto e come.
+8. **Mai salvare modifiche nell'app.** Per mostrare uno stato (un tema, un'anteprima) si usa l'anteprima e poi si
+   annulla: niente «Salva», niente pubblicazioni, niente dati nuovi nel negozio dell'utente.
+9. **Niente `live-layout.json`.** Le coordinate degli elementi (riquadri, punti d'arrivo, ritagli) si misurano sulle
+   PNG pulite (in pixel, poi diviso 2 per le coordinate CSS) e si scrivono in `spec.md` o in un file del video.
