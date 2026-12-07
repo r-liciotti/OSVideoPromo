@@ -2,7 +2,7 @@
 // Derivato dal template di video-shotcraft (vedi NOTICE): qui c'è quello che nel template facevano Root.tsx e themes/ThemedFilm.tsx.
 // Gli effetti sonori non stanno qui ma in piano.json: render.mjs li premixa nella traccia del video.
 //
-// TEMA: lo stile predefinito è 'ink-press' (carta e inchiostro, schermate originali). Gli altri temi sono in
+// TEMA: lo stile predefinito è 'ink-press' (carta e inchiostro, schermate PNG). Gli altri temi sono in
 // themes/palettes.json (modern-light, midnight, solar-pop, coral-burst, color-play, deep-ocean, obsidian-violet,
 // vintage-kraft) e ridisegnano anche le pagine dimostrative; COLORI sostituisce singoli colori di un tema diverso
 // da ink-press (page, surface, field, text, muted, accent, border in esadecimale #rrggbb).

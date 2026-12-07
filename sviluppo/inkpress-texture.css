@@ -1,0 +1,22 @@
+/* Stile ink-press delle texture rigenerate (sviluppo/inkpress-texture.mjs): carta calda, marchio con grazie, accento ruggine. */
+.palette-page{font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif!important;-webkit-font-smoothing:antialiased}
+.nav{background:#fdfbf8!important;border-bottom-color:#eae6dd!important}
+.nav strong{font-family:ui-serif,Georgia,"Times New Roman",serif;font-weight:700;letter-spacing:-.3px;font-size:19px}
+.brand-mark,.demo-label,.nav-end{display:none!important}
+.nav-link{color:var(--text)!important;border-bottom:0!important}
+.nav-inner{gap:14px!important}
+.nav-link.active{display:none!important}
+.search{background:#fdfbf8!important}
+.search kbd{display:none}
+.filter{background:#fdfbf8!important}
+.card-eyebrow>span:first-child{visibility:hidden}
+.status{background:transparent!important;border:0!important;color:#783b00!important;font-size:11px!important;padding:0!important}
+.card-tags span,.chip{border-radius:999px!important;background:transparent!important;border-color:#dfdad2!important;color:#65635f!important}
+.project-card,.paper-card,.metadata{border-color:#dfdad2!important}
+.project-section,.metadata-head,.tabs,.paper-link{border-color:#eae6dd!important}
+.table-head{background:#f3f0e9!important}
+.research-row .status{background:#f7e7e0!important;color:#893a0e!important;padding:3px 8px!important;border-radius:999px!important}
+.left-rail,.right-rail,.doc-top,.doc-tools{background:#fdfbf8!important}
+.weekly-block.li:before{color:var(--text)!important}
+.comment blockquote{border-left-color:#dfdad2!important}
+.card-stats strong{font-weight:500!important}

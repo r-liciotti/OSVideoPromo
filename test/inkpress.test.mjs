@@ -53,7 +53,7 @@ test('modello inkpress: Video.tsx, piano.json da 1085 fotogrammi, niente parti d
     // commenti e scritte a schermo in italiano: niente cinese nel codice
     assert.doesNotMatch(testo, /[一-鿿]/, `${nome}: testo in cinese`);
   }
-  // le pagine dimostrative dei temi modificabili sono tradotte (restano in cinese solo le schermate PNG del tema ink-press)
+  // le pagine dimostrative sono tradotte (da loro escono anche le texture PNG del tema ink-press: sviluppo/inkpress-texture.mjs)
   const pagine = fs.readFileSync(path.join(MODELLO, 'src', 'themes', 'palette-assets.json'), 'utf8');
   assert.doesNotMatch(pagine, /[一-鿿]/, 'palette-assets.json: testo in cinese');
   assert.doesNotMatch(pagine, /YaHei/, 'palette-assets.json: font cinese');

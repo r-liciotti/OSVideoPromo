@@ -78,7 +78,7 @@ Livelli sovrapposti, tutti dichiarati in `Main.tsx`:
 
 ## 3. Materiali (`public/`)
 
-- `textures/live/*.png`: schermate a 2x della pagina intera (`projects-full`, `detail-full`, `papers-full`,
+- `textures/live/*.png` (in italiano, rigenerate dalle pagine dimostrative: vedi §6 «Lingua»): schermate a 2x della pagina intera (`projects-full`, `detail-full`, `papers-full`,
   `wbr-full`), ritagli degli elementi (`card1`–`card10`, `paper1`–`paper5`, `float-*`, `nav`), pannello vuoto
   (`projects-empty`), scheda in primo piano ad alta risoluzione (`card4-hires`, catturata a parte a 4x).
 - Gli effetti sonori non stanno qui (vedi sopra e §7).
@@ -128,7 +128,7 @@ Livelli sovrapposti, tutti dichiarati in `Main.tsx`:
 
 In `src/Video.tsx`:
 
-- `TEMA`: `'ink-press'` (predefinito: le schermate originali, senza ricolorazione) oppure uno dei temi di
+- `TEMA`: `'ink-press'` (predefinito: le schermate PNG, senza ricolorazione) oppure uno dei temi di
   `src/themes/palettes.json`: `modern-light` (Modern Light), `midnight` (Midnight), `solar-pop` (Sage),
   `coral-burst` (Coral), `color-play` (Iris), `deep-ocean` (Deep Ocean), `obsidian-violet` (Obsidian Violet),
   `vintage-kraft` (Vintage Kraft). Un nome sconosciuto torna a Ink Press.
@@ -138,7 +138,7 @@ In `src/Video.tsx`:
 
 Come funziona:
 
-- Ink Press tiene le schermate raster originali e non si ricolora. Gli altri temi ricolorano sia il video sia le
+- Ink Press usa le schermate PNG di `public/textures/live/` e non si ricolora. Gli altri temi ricolorano sia il video sia le
   pagine dimostrative.
 - I temi modificabili tengono il titolo della settimana nella fascia dell'intestazione del rapporto e usano
   didascalie compatte da 36 px vicino al fondo.
@@ -156,11 +156,15 @@ Lingua delle scritte a schermo:
   colonna del rapporto (`SCENE_WBR_DEFAULTS.pastWeeks` in `SceneWbr.tsx`: «2026 · settimana 27|3 lug|…»). Le
   traduzioni hanno lunghezza simile all'originale: le righe del rapporto vanno a capo negli stessi punti, così le
   maschere di `live-layout.json` restano allineate.
-- Con il tema **ink-press** le schermate PNG di `public/textures/live/` sono testo raster e restano in cinese
-  (etichette delle schede, pagina del progetto, articoli, rapporto, ricerca, filtro). Si vedono nelle inquadrature
-  1, 3, 4, 6, 8 e, piccole e sfocate, 10 (fotogrammi ~76–220, 275–565, 620–725, 775–885, 940–1085); i quattro
-  cartelli non le mostrano. Nel video Overside vanno comunque sostituite con le schermate dell'app (vedi
-  `references/cattura.md`); per avere subito tutto in italiano si usa un tema modificabile.
+- Con il tema **ink-press** le schermate PNG di `public/textures/live/` sono rigenerate dalle stesse pagine
+  italiane, con i colori della carta presi dalle schermate originali (che erano in cinese, di uno strumento interno
+  non disponibile): `node sviluppo/inkpress-texture.mjs` nel repository di OSVideoPromo (Chrome, viewport 1920, 2x,
+  `card4-hires` 4x, ritagli = `clips` di `palette-assets.json`, stile in `sviluppo/inkpress-texture.css`). Stesse
+  dimensioni e posizioni degli originali: schede, righe, blocchi del rapporto e articoli cadono sulle coordinate di
+  `live-layout.json`. Differenze rispetto agli originali: il contenuto è quello della ricostruzione (es. «In corso»
+  al posto di «1 mese fa», «Area» al posto di «Cliente», righe degli esperimenti più alte), il marchio usa un font
+  con grazie di sistema. Nel video Overside vanno comunque sostituite con le schermate dell'app (vedi
+  `references/cattura.md`).
 - I testi dei cartelli e delle didascalie (`Main.tsx`) sono in inglese come nel template.
 
 ## 7. Effetti sonori: da dove vengono
