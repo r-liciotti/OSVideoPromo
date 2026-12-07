@@ -32,4 +32,27 @@ Chrome: la skill non vede e non chiede password.
 - `.claude-plugin/marketplace.json` e `skill/.claude-plugin/plugin.json`: i file che la rendono installabile.
 - `test/`: i test (`npm test`).
 
+## Problemi noti
+
+Fuori da questo repository, nel motore **os-engine** (che qui non si modifica):
+
+- **bpm di `bgm/house-vibez` sbagliato nel catalogo**: è 122 bpm, il catalogo dice 123. Con l'analisi del ritmo
+  (uv + librosa) non pesa; nel ripiego sui bpm del catalogo (senza uv) i tagli escono di 4-7 fotogrammi. Da
+  correggere in `catalogo/suoni.json` e da ricontrollare sugli altri brani ritmati.
+- **Filtri su contenuti 3D**: un `filter` (anche `blur()` o un filtro SVG) su un contenitore con trasformazioni 3D
+  rende il fotogramma vuoto (provato con tilt-reveal, crash-zoom e row-embed). La skill dice di non usarli.
+- **Login dalla finestra di Chrome rifiutato da Shopify e Google**: rifiutano sia Chrome for Testing di
+  `cattura.mjs --login` sia il Chrome degli strumenti di sviluppo. Ripiego: il modo «browser dell'utente» (solo
+  Mac, `references/cattura.md` §6).
+
+In questo repository, da decidere:
+
+- **Gli aggiornamenti arrivano solo con una versione nuova.** `claude plugin update` non fa nulla se `version` di
+  `skill/.claude-plugin/plugin.json` non cambia, e `prepara.mjs` ricopia il modello nella cartella di lavoro solo se
+  cambia `versione` di `skill/osvideopromo/skill.json`. A ogni rilascio si alzano tutte e due (devono essere uguali:
+  lo controlla `npm test`).
+- **`prepara.mjs` non copia `galleria/media`**: le anteprime installate con il plugin (circa 300 MB) restano nella
+  cartella del plugin e la galleria della cartella di lavoro le riscarica. Decidere se il plugin le porta (e
+  `prepara.mjs` le copia) o no.
+
 Licenze: vedi `NOTICE` (codice e testi derivati da video-shotcraft, Apache 2.0: `LICENSE-video-shotcraft`).
