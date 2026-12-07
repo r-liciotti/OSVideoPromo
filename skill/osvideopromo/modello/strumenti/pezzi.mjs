@@ -3,7 +3,8 @@
 // In un video promozionale le scene sono codice libero (src/ del video): non si sa quale file disegna quali
 // fotogrammi, quindi tutti i pezzi hanno la stessa impronta, fatta di tutto ciò che può cambiare i pixel:
 //   codice comune (src/ della cartella di lavoro), package-lock.json, src/ e public/ del video, piano.json senza
-//   i campi solo audio (musica, effetti), timeline.json, e il testo dell'ingresso (durata, fps, traccia presente).
+//   i campi solo audio (musica, effetti), timeline.json, audio/ritmo.json (i battiti su cui SHOTS taglia) e il testo
+//   dell'ingresso (durata, fps, traccia presente).
 // Non contano: la traccia audio premixata (public/audio/traccia.wav: l'audio si mixa alla fine, i pezzi hanno
 // solo i pixel), le uscite (out/), i file di sistema e le cartelle dei fotogrammi che os-engine crea in public/.
 // Così un video rifatto senza cambiare nulla, o cambiando solo l'audio (versione senza musica), riusa tutti i pezzi.
@@ -81,6 +82,8 @@ export function pezziVideo({ radice, dir, durata, ingresso }) {
     public: hashCartella(path.join(dir, 'public'), (rel, voce) => rel === 'audio/traccia.wav' || (voce.isDirectory() && FOTOGRAMMI_MOTORE.test(voce.name))),
     piano,
     timeline,
+    // battiti dell'analisi del ritmo: senza voce i tagli di SHOTS sono beatF(n) su questi (pipeline.md, fase 3)
+    ritmo: hashFile(path.join(dir, 'audio', 'ritmo.json')),
     ingresso,
   })).digest('hex');
 

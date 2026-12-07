@@ -120,6 +120,19 @@ test('pezziVideo: coprono tutto il video; la traccia audio e le uscite non cambi
   assert.notEqual(pezziVideo({ radice: CARTELLA, dir, durata: 360, ingresso: 'y' })[0].impronta, calcola()[0].impronta);
 });
 
+test('pezziVideo: una nuova analisi del ritmo (audio/ritmo.json) rifà i pezzi', async () => {
+  // pipeline.md, fase 3: senza voce i `from` di SHOTS sono beatF(n) con i battiti di video/<nome>/audio/ritmo.json.
+  // Rifatta l'analisi (ritmo.mjs), i tagli si spostano: i pezzi resi prima non vanno riusati.
+  const { pezziVideo } = await import(pathToFileURL(path.join(CARTELLA, 'strumenti', 'pezzi.mjs')).href);
+  const dir = videoDiProva('impronte-ritmo', 12);
+  const calcola = () => pezziVideo({ radice: CARTELLA, dir, durata: 360, ingresso: 'x' })[0].impronta;
+  fs.mkdirSync(path.join(dir, 'audio'), { recursive: true });
+  scriviJson(path.join(dir, 'audio', 'ritmo.json'), { bpm: 123, fase: 0, battiti: [0, 0.4878], origine: 'catalogo' });
+  const prima = calcola();
+  scriviJson(path.join(dir, 'audio', 'ritmo.json'), { bpm: 122, fase: 0.0828, battiti: [0.0828, 0.5745], origine: 'librosa' });
+  assert.notEqual(calcola(), prima);
+});
+
 test('pezziVideo: con timeline.json i giunti stanno all\'inizio delle scene', async () => {
   const { pezziVideo } = await import(pathToFileURL(path.join(CARTELLA, 'strumenti', 'pezzi.mjs')).href);
   const dir = videoDiProva('con-timeline', 10);
