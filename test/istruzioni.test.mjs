@@ -170,3 +170,44 @@ test('profilo di Chrome fuori da Documenti: cattura.md e preparazione.md danno i
     assert.ok(!leggi(path.join(SKILL, file)).includes('<cartella di lavoro>/profilo-chrome'), `${file}: profilo ancora nella cartella di lavoro`);
   }
 });
+
+// Sorgente di uno strumento citato come «<x>.mjs» nelle istruzioni: strumenti/, galleria/ o la radice della skill.
+function sorgenteStrumento(file) {
+  for (const p of [path.join(MODELLO, 'strumenti', file), path.join(MODELLO, 'galleria', file), path.join(SKILL, file)]) {
+    if (fs.existsSync(p)) return leggi(p);
+  }
+  return null;
+}
+
+test('ogni opzione documentata («<strumento>.mjs … --opzione») compare nel sorgente di quello strumento', () => {
+  const mancanti = [];
+  let controllate = 0;
+  for (const f of fileMd()) {
+    // pezzi di codice: blocchi ``` e `…` in linea (anche su due righe)
+    const testo = leggi(f);
+    const pezzi = [...testo.matchAll(/```[^\n]*\n([\s\S]*?)```/g)].flatMap((m) => m[1].split('\n'));
+    pezzi.push(...[...testo.replace(/```[\s\S]*?```/g, '').matchAll(/`([^`]+)`/g)].map((m) => m[1]));
+    for (const pezzo of pezzi) {
+      // ogni «<x>.mjs» con le opzioni che lo seguono, fino al prossimo strumento
+      const parti = pezzo.split(/(?<![\w-])(?=[\w-]+\.mjs\b)/);
+      for (const parte of parti) {
+        const strumento = parte.match(/^([\w-]+\.mjs)\b/)?.[1];
+        if (!strumento) continue;
+        const sorgente = sorgenteStrumento(strumento);
+        if (!sorgente) continue; // script del video o voce di traduzione, non uno strumento della skill
+        for (const [, opzione] of parte.matchAll(/(?<![\w-])(--[a-z][a-z0-9-]*)/g)) {
+          controllate++;
+          if (!sorgente.includes(`'${opzione}'`) && !sorgente.includes(`"${opzione}"`)) mancanti.push(`${nome(f)}: ${strumento} ${opzione}`);
+        }
+      }
+    }
+  }
+  assert.ok(controllate >= 15, `troppo poche opzioni controllate (${controllate}): il controllo non legge le istruzioni`);
+  assert.deepEqual([...new Set(mancanti)], []);
+});
+
+test('SKILL.md: gli strumenti sono uguali su Mac e Windows, tranne finestra.mjs (solo Mac)', () => {
+  const riga = leggi(path.join(SKILL, 'SKILL.md')).split('\n').find((r) => r.includes('uguali su Mac e Windows'));
+  assert.ok(riga, 'SKILL.md: manca la riga degli strumenti');
+  assert.match(riga, /tranne `finestra\.mjs` \(solo Mac\)/);
+});

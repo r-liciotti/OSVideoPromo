@@ -28,7 +28,7 @@ Nella cartella di lavoro:
 
 | Cosa | Dove |
 |---|---|
-| Strumenti (solo Node, uguali su Mac e Windows) | `strumenti/` (elenco più sotto) |
+| Strumenti (solo Node, uguali su Mac e Windows, tranne `finestra.mjs` (solo Mac)) | `strumenti/` (elenco più sotto) |
 | Un video | `video/<nome>/` (nome: minuscole, numeri e trattini) |
 | Piano del video: durata, musica, effetti, voce e copione | `video/<nome>/piano.json` |
 | Il video (componente `export const Video`) e le sue scene | `video/<nome>/src/Video.tsx` e gli altri file di `video/<nome>/src/` |
