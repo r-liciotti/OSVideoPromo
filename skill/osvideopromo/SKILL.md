@@ -224,9 +224,10 @@ leggere scheda e codice della demo pensa Claude.
    accenti rari vanno sui colpi veri e non sui punti interpolati della griglia. Il battito decide il momento, non la
    forza: gli urti sull'immagine intera o sulla camera valgono come grandi colpi, al massimo 3 in tutto il video
    (aesthetic-rules R4); gli altri battiti muovono solo gli elementi. Metodo:
-   `node_modules/os-engine/catalogo/references/music-beat-sync.md`. Con la musica si consegnano **sempre due
-   versioni**, con e senza musica (gli effetti restano): `render.mjs` le fa da sola dalla stessa timeline
-   (`<nome>.mp4` e `<nome>-senza-musica.mp4`), così l'utente può mettere un'altra musica. **Criterio di passaggio:
+   `node_modules/os-engine/catalogo/references/music-beat-sync.md`. Si consegna **un solo video**: se l'utente ha
+   scelto la musica, `<nome>.mp4` con la musica, e basta. La versione senza musica (gli effetti restano) si fa solo
+   se l'utente la chiede: `render.mjs <nome> --anche-senza-musica` aggiunge `<nome>-senza-musica.mp4`, dalla stessa
+   timeline e con gli stessi pezzi. **Criterio di passaggio:
    ogni taglio cade entro 3 fotogrammi da un battito.** Prima della consegna si confronta ogni `from` della tabella
    delle inquadrature (con la voce, ogni `da` di `timeline.json`) con i battiti di `video/<nome>/audio/ritmo.json`
    (`round(battito in secondi × 30)`); se un taglio è fuori, si corregge prima di consegnare
@@ -288,11 +289,11 @@ originale. In OSVideoPromo valgono così:
 | `remotion still … --frame=N` (fotogramma di controllo) | `node strumenti/fotogrammi.mjs <nome> --frame N … --singoli` |
 | `remotion render …` (render del video) | `node strumenti/render.mjs <nome>` (in bozza a metà risoluzione: `--bozza`) |
 | Remotion Studio (anteprima) | `node strumenti/render.mjs <nome> --studio` |
-| due render con la prop `bgm` (`{"bgm":false}`) | uno solo: con la musica `render.mjs` fa anche `<nome>-senza-musica.mp4` |
+| due render con la prop `bgm` (`{"bgm":false}`) | non si fanno: un solo video; solo se l'utente vuole anche la versione senza musica, `render.mjs <nome> --anche-senza-musica` (`<nome>-senza-musica.mp4`) |
 | composizione registrata in `src/index.ts` | una sola composizione, `Video`: il componente `export const Video` di `video/<nome>/src/Video.tsx` |
 | durata della composizione | `timeline.json` (con la voce) > `durataFrame` in `piano.json` > `durata` (secondi) in `piano.json` |
 | tabella degli effetti `<Sequence from><Audio volume>`, `durationInFrames` | `piano.json` «effetti»: `[{ "id", "frame", "volume", "durata" }]` (frame e durata in fotogrammi), premixati da `strumenti/suoni.mjs`: os-engine ignora `<Audio volume>` |
-| `<Audio>` della musica con il suo volume | `piano.json` «musica»: `{ "id": "bgm/house-vibez", "volume": 0.34 }` (oppure `{ "file": "…" }`) |
+| `<Audio>` della musica con il suo volume | `piano.json` «musica»: `{ "id": "bgm/house-vibez", "volume": 0.34 }` (oppure `{ "file": "…" }`); `"inizio": 7.65` fa partire il brano da quel secondo (un battito scelto), e `ritmo.mjs` dà i battiti già nel tempo del video |
 | `assets/audio/sfx/<categoria>/<file>.mp3`, `assets/audio/bgm/` | id del catalogo: `sfx/<categoria>/<nome>`, `bgm/<nome>`, `musica/<nome>` (`node_modules/os-engine/catalogo/suoni.json`) o di `suoni-extra.json` |
 | script di analisi con librosa (`uv run …`) | `node strumenti/ritmo.mjs <nome> <brano>` → `video/<nome>/audio/ritmo.json` e `musica.battiti` nel piano |
 | `assets/lib/<file>` | `src/lib/<file>` (`FlatPanel` e `helpers/camera` non ci sono: richiedono `three`) |
@@ -311,11 +312,11 @@ Le scene possono importare da `remotion`, `@remotion/motion-blur` o `os-engine`:
 
 ## Consegna (tutti i modi)
 
-1. Render finale: `node strumenti/render.mjs <nome>`. Con la musica escono `video/<nome>/out/<nome>.mp4` e
-   `video/<nome>/out/<nome>-senza-musica.mp4` (immagine ed effetti identici, senza musica); senza musica, solo
-   `<nome>.mp4`.
-2. Si mandano all'utente **i file MP4 con `SendUserFile`**, dicendo anche dove sono sul computer (percorso
-   completo). Se lo strumento non c'è, si dà solo il percorso.
+1. Render finale: `node strumenti/render.mjs <nome>` → un solo video, `video/<nome>/out/<nome>.mp4` (con la musica
+   se è stata scelta). Solo se l'utente chiede anche la versione senza musica: `--anche-senza-musica`, che aggiunge
+   `video/<nome>/out/<nome>-senza-musica.mp4` (immagine ed effetti identici).
+2. Si manda all'utente **il file MP4 con `SendUserFile`** (anche la versione senza musica, se l'ha chiesta), dicendo
+   dove sta sul computer (percorso completo). Se lo strumento non c'è, si dà solo il percorso.
 3. Con i file, in poche righe: cosa c'è nel video, l'esito della revisione indipendente (cosa è stato corretto) e,
    con la cattura, quali testi sono stati sostituiti con dati inventati.
 
@@ -366,7 +367,7 @@ Gli strumenti, in `strumenti/` della cartella di lavoro:
 | `cattura.mjs <nome> [--login]` | schermate, ritagli e `live-layout.json` da `cattura.json` (`references/cattura.md`); usa `chrome.mjs` per trovare il Chrome con finestra |
 | `finestra.mjs <nome> --titolo "…" --file <nn-nome>.png` (`--elenco`) | solo Mac, modo «browser dell'utente»: scatta una finestra del Chrome dell'utente in `public/textures/grezze/`, dice la scala e avvisa se non è 2x (`references/cattura.md`, §6) |
 | `fotogrammi.mjs <nome> [--scene S01,S03] [--frame 0 120 …] [--singoli] [--tag nome]` | fogli di controllo in `out/qa/<tag>/` (6 istanti per foglio) e, con `--singoli`, i fotogrammi a 1920×1080 |
-| `render.mjs <nome> [--bozza] [--senza-musica] [--senza-cache]` | render a pezzi con cache (`pezzi.mjs`); `--studio` per l'anteprima nel browser (si chiude con Ctrl+C) |
+| `render.mjs <nome> [--bozza] [--anche-senza-musica \| --senza-musica] [--senza-cache]` | un solo video, `<nome>.mp4`; la versione senza musica solo a richiesta (`--anche-senza-musica`: anche quella; `--senza-musica`: solo quella); render a pezzi con cache (`pezzi.mjs`); `--studio` per l'anteprima nel browser (si chiude con Ctrl+C) |
 | `suoni.mjs` | non si lancia: mescola voce, musica ed effetti del piano in `public/audio/traccia.wav` (lo usano `render.mjs` e `monta-audio.mjs`) |
 | `ritmo.mjs <nome> <brano>` | analisi del ritmo con librosa (`ritmo.py`, tramite `uv.mjs`); senza uv usa i bpm del catalogo, con un avviso |
 | `stima.mjs <nome> [--json]` | controlla i copioni e stima minuti e crediti della voce (`tariffe.json`) |

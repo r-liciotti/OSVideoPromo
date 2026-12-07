@@ -413,8 +413,11 @@ e immagine è un controllo obbligatorio.
    scelta per il carattere di «tipico video di prodotto», non perché «è bella»; i brani candidati si provano sotto il
    video, ascoltarli da soli non basta. Nel piano: `"musica": { "id": "bgm/<nome>", "volume": 0.34 }` (volume basso
    per lasciare spazio agli effetti). La musica sfuma da sola nel suo ultimo secondo, o alla fine del video; con la
-   voce si abbassa da sola di 12 dB dove si parla. Non serve altro per la versione senza musica: `render.mjs` la fa
-   sempre dalla stessa timeline.
+   voce si abbassa da sola di 12 dB dove si parla. Per far partire il brano da un battito scelto (per esempio
+   l'entrata della batteria) si mette `"inizio"` (secondi del brano) nella musica del piano **prima** di
+   `ritmo.mjs`: la musica parte da lì e `ritmo.json` ha già i battiti nel tempo del video; il file del brano non si
+   taglia a mano. Il video si consegna in una sola versione; quella senza musica si fa solo se l'utente la chiede
+   (`render.mjs <nome> --anche-senza-musica`, stessa timeline, stessi pezzi).
 3. **Effetti con il vocabolario del cinema, secondo il linguaggio dell'inquadratura**: camera = whoosh, atterraggio
    = impact, preparazione = riser, luce = sparkle (`light`), transizione = transition. Vietati i **timbri** da
    videogioco (pluck di sintetizzatore, bloop, rimbalzi da cartone: tolgono dal video). Il divieto riguarda il timbro,
@@ -474,11 +477,12 @@ render finale e la consegna.
 1. Render dell'ultima versione (`node strumenti/render.mjs <nome>`) e fotogrammi chiave di tutto il video
    (`node strumenti/fotogrammi.mjs <nome> --frame … --singoli --tag revisione`: per ogni inquadratura almeno a metà
    dell'entrata, al picco dell'azione e dopo l'assestamento; con la voce anche i fogli per scena, senza `--frame`).
-   Con la musica, `render.mjs` fa già qui le due versioni: `<nome>.mp4` e `<nome>-senza-musica.mp4` (immagine ed
-   effetti identici, dalla stessa timeline). Non si fa un altro progetto e non si toglie la musica dopo.
+   Esce un solo video, `<nome>.mp4`, con la musica se è stata scelta. Se l'utente ha chiesto anche la versione senza
+   musica: `--anche-senza-musica` (immagine ed effetti identici, dalla stessa timeline); non si fa un altro progetto
+   e non si toglie la musica dopo.
 2. **Revisione indipendente (obbligatoria)**: un agente nuovo (strumento Agent), con contesto pulito, fa da terzo.
    Non gli si danno le giustificazioni del lavoro, la storia delle modifiche o il suggerimento che «dovrebbe
-   passare»; gli si danno solo: l'ultimo video (con la musica, le due versioni, per il controllo A8), i fotogrammi
+   passare»; gli si danno solo: l'ultimo video (e la versione senza musica, se l'utente l'ha chiesta, per il controllo A8; senza, A8 è «non applicabile»: le due versioni non sono più obbligatorie), i fotogrammi
    chiave, il modo di creazione, il brief, la tabella richieste-decisioni, direzione visiva e valori confermati o
    registrati, lo styleframe o il motivo per cui è stato saltato, l'abbinamento, nomi e varianti delle schede, la
    loro voce in `galleria/api/library.json`, il codice esatto delle demo, le anteprime della galleria o fotogrammi
@@ -526,10 +530,10 @@ render finale e la consegna.
    os-engine). `ritmo.mjs` non si lancia sul video finito: riscriverebbe `ritmo.json` e i battiti del piano.
 6. Le correzioni del rapporto tornano al piccolo ciclo: scostamenti dal progetto o dallo storyboard → fase 3;
    problemi di immagine → fase 5; problemi di suono → fase 6; voce → fase 3V (con un nuovo ok alla spesa). Finché la
-   lista non passa; poi il render finale, che rifà le due versioni del punto 1.
+   lista non passa; poi il render finale, come al punto 1.
 
 **Risultato**: rapporto della revisione indipendente (final-review + aesthetic-rules, con i fotogrammi) + video
-finale (con la musica: con e senza musica).
+finale (uno solo; anche senza musica solo se l'utente l'ha chiesta).
 
 **Consegna**: i file MP4 con `SendUserFile`, dicendo dove sono, e un riassunto del rapporto (vedi `SKILL.md`,
 «Consegna»). Non si consegna altro: mai la cartella `profilo-chrome/`.

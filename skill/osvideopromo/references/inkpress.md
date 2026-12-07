@@ -120,8 +120,8 @@ Livelli sovrapposti, tutti dichiarati in `Main.tsx`:
 - Gli elementi in volo atterrano nei posti veri della pagina (coordinate di `live-layout.json`), non nel vuoto.
 - Effetti sonori dal vocabolario del cinema (whoosh, impatto, riser, sparkle, transizione), niente suoni da
   videogioco; la chiusura è sempre riser → impatto → sparkle.
-- Se si aggiunge una musica (`piano.json` «musica»), `render.mjs` consegna sempre due versioni: con la musica e
-  senza musica (con gli effetti).
+- Se si aggiunge una musica (`piano.json` «musica»), `render.mjs` fa un solo video, con la musica. La versione
+  senza musica (con gli effetti) solo se l'utente la chiede: `render.mjs <nome> --anche-senza-musica`.
 - Render deterministico: niente `Math.random` né `Date.now`, ogni pseudo-casualità con un seme fisso.
 
 ## 6. Temi di colore

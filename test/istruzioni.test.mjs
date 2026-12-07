@@ -134,3 +134,12 @@ test('modo «browser dell\'utente»: in cattura.md (§6), nella fase 0 di SKILL.
     for (const t of ['browser dell\'utente', 'finestra.mjs', 'cattura.md']) assert.ok(testo.includes(t), `${f}: manca ${t}`);
   }
 });
+
+test('un solo video: la versione senza musica solo a richiesta (--anche-senza-musica), mai «sempre due versioni»', () => {
+  for (const f of ['SKILL.md', path.join('references', 'pipeline.md'), path.join('references', 'inkpress.md')]) {
+    const testo = leggi(path.join(SKILL, f));
+    assert.ok(testo.includes('--anche-senza-musica'), `${f}: manca --anche-senza-musica`);
+    assert.ok(!/sempre due\s+versioni|consegna sempre due/i.test(testo), `${f}: parla ancora di due versioni obbligatorie`);
+  }
+  assert.ok(leggi(path.join(SKILL, 'references', 'pipeline.md')).includes('"inizio"'), 'pipeline.md: manca musica.inizio');
+});
