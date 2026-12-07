@@ -34,12 +34,12 @@ const WIPE = 8;
 // vocabolario dell'inquadratura degli articoli) e atterrano sotto di essa. ----
 /** Una settimana passata per riga: `settimana|data|titolo` */
 const PAST_WEEKS_DSL = [
-  '2026 第 27 周|7月3日|2026-W27 · Foundation Lab Weekly',
-  '2026 第 26 周|6月26日|2026-W26 · Foundation Lab Weekly',
-  '2026 第 25 周|6月19日|2026-W25 · Foundation Lab Weekly',
-  '2026 第 24 周|6月12日|2026-W24 · Foundation Lab Weekly',
-  '2026 第 23 周|6月5日|2026-W23 · Foundation Lab Weekly',
-  '2026 第 22 周|5月29日|2026-W22 · Foundation Lab Weekly',
+  '2026 · settimana 27|3 lug|2026-W27 · Foundation Lab Weekly',
+  '2026 · settimana 26|26 giu|2026-W26 · Foundation Lab Weekly',
+  '2026 · settimana 25|19 giu|2026-W25 · Foundation Lab Weekly',
+  '2026 · settimana 24|12 giu|2026-W24 · Foundation Lab Weekly',
+  '2026 · settimana 23|5 giu|2026-W23 · Foundation Lab Weekly',
+  '2026 · settimana 22|29 mag|2026-W22 · Foundation Lab Weekly',
 ].join('\n');
 const parsePastWeeks = (dsl: string) =>
   dsl

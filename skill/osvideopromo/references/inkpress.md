@@ -149,6 +149,20 @@ Come funziona:
 - Lo script che rigenera `palette-assets.json` (richiede Playwright) non è stato copiato: il file compilato resta
   com'è. Le pagine dimostrative descrivono uno spazio di ricerca fittizio, non un servizio vero.
 
+Lingua delle scritte a schermo:
+
+- Le scritte che il template aveva in cinese sono tradotte in italiano: le pagine dimostrative di
+  `palette-assets.json` (quindi tutte le pagine dei temi modificabili) e le settimane passate che entrano nella
+  colonna del rapporto (`SCENE_WBR_DEFAULTS.pastWeeks` in `SceneWbr.tsx`: «2026 · settimana 27|3 lug|…»). Le
+  traduzioni hanno lunghezza simile all'originale: le righe del rapporto vanno a capo negli stessi punti, così le
+  maschere di `live-layout.json` restano allineate.
+- Con il tema **ink-press** le schermate PNG di `public/textures/live/` sono testo raster e restano in cinese
+  (etichette delle schede, pagina del progetto, articoli, rapporto, ricerca, filtro). Si vedono nelle inquadrature
+  1, 3, 4, 6, 8 e, piccole e sfocate, 10 (fotogrammi ~76–220, 275–565, 620–725, 775–885, 940–1085); i quattro
+  cartelli non le mostrano. Nel video Overside vanno comunque sostituite con le schermate dell'app (vedi
+  `references/cattura.md`); per avere subito tutto in italiano si usa un tema modificabile.
+- I testi dei cartelli e delle didascalie (`Main.tsx`) sono in inglese come nel template.
+
 ## 7. Effetti sonori: da dove vengono
 
 Gli 11 file audio del template non sono copiati. Ogni effetto è stato cercato su Mixkit (Mixkit Sound Effects

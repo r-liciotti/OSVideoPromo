@@ -50,9 +50,13 @@ test('modello inkpress: Video.tsx, piano.json da 1085 fotogrammi, niente parti d
     const nome = path.relative(MODELLO, f);
     assert.doesNotMatch(testo, /from\s+['"]@remotion\/(?!motion-blur)/, nome);
     assert.doesNotMatch(testo, /<Audio\b/, `${nome}: gli effetti stanno in piano.effetti (traccia premixata)`);
-    // commenti in italiano: niente cinese nei commenti (i testi a schermo del template restano com'erano)
-    assert.doesNotMatch(testo, /(\/\/|\/\*)[^\n]*[一-鿿]/, `${nome}: commento in cinese`);
+    // commenti e scritte a schermo in italiano: niente cinese nel codice
+    assert.doesNotMatch(testo, /[一-鿿]/, `${nome}: testo in cinese`);
   }
+  // le pagine dimostrative dei temi modificabili sono tradotte (restano in cinese solo le schermate PNG del tema ink-press)
+  const pagine = fs.readFileSync(path.join(MODELLO, 'src', 'themes', 'palette-assets.json'), 'utf8');
+  assert.doesNotMatch(pagine, /[一-鿿]/, 'palette-assets.json: testo in cinese');
+  assert.doesNotMatch(pagine, /YaHei/, 'palette-assets.json: font cinese');
 });
 
 test('modello inkpress: ogni effetto del piano è nel catalogo di os-engine o in suoni-extra.json', () => {

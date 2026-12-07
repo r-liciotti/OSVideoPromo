@@ -5,7 +5,7 @@ import palettes from './palettes.json';
 import { paletteAsset } from './palette-assets';
 
 export type ThemeId = 'ink-press' | keyof typeof palettes;
-const font = '"Segoe UI Variable", "Segoe UI", "Microsoft YaHei", Arial, sans-serif';
+const font = '"Segoe UI Variable", "Segoe UI", Arial, sans-serif';
 export const THEME = {
   id: 'modern-light', page: '#f4f7fb', surface: '#ffffff', field: '#edf2f8',
   text: '#142238', muted: '#5c6b82', accent: '#2563eb', border: '#d8e2ef',

@@ -35,8 +35,11 @@ File derivati (da aggiornare a ogni file copiato o adattato: file, origine, cosa
   Modello Ink Press, in skill/osvideopromo/modello/inkpress/ (origine: template/ della cartella copiata; tutti i
   file di template/ hanno data 2026-10-27). Cambi comuni ai file .ts/.tsx: commenti tradotti in italiano, riga
   iniziale «Derivato da video-shotcraft (vedi NOTICE)». Gli import da 'remotion' restano tali (usano solo l'API
-  disponibile in os-engine). I testi a schermo restano quelli del template (prodotto fittizio «AI Foundation Lab»,
-  nessun marchio dell'autore).
+  disponibile in os-engine). I testi a schermo sono quelli del template (prodotto fittizio «AI Foundation Lab»,
+  nessun marchio dell'autore), con le scritte in cinese tradotte in italiano (dicembre 2026): le settimane passate
+  di SceneWbr.tsx e i testi delle pagine dimostrative di palette-assets.json. Restano in cinese le scritte dentro le
+  schermate PNG di public/textures/live/ (testo raster, non modificato) e la voce «全部项目» di live-layout.json, che
+  è solo una coordinata e descrive quella schermata.
 
   - src/Video.tsx              da src/Root.tsx e src/themes/ThemedFilm.tsx   riscritto: un solo componente Video
                                (composizione «Video» degli strumenti), tema in costanti (TEMA, COLORI) invece che
@@ -45,8 +48,12 @@ File derivati (da aggiornare a ogni file copiato o adattato: file, origine, cosa
                                volume>): stanno in piano.json «effetti» e li premixa render.mjs; tolti i riferimenti
                                al workbench
   - src/aifl/live/*.tsx, src/aifl/{Caption,DigitRoll,FlashCut,PaperTitleCard}.tsx, src/themes/visual-theme.tsx,
-    src/themes/palette-assets.ts   dagli stessi file   solo commenti tradotti (tolti i riferimenti al workbench)
-  - src/aifl/live-layout.json, src/themes/palettes.json, src/themes/palette-assets.json   identici
+    src/themes/palette-assets.ts   dagli stessi file   solo commenti tradotti (tolti i riferimenti al workbench);
+                               in più: SceneWbr.tsx con le settimane passate in italiano («2026 · settimana 27», «3 lug»),
+                               visual-theme.tsx senza «Microsoft YaHei» nell'elenco dei font (non serve più)
+  - src/themes/palette-assets.json   dallo stesso file   testi delle cinque pagine dimostrative tradotti dal cinese
+                               in italiano (stessa struttura, stesse classi; tolto «Microsoft YaHei» dai font)
+  - src/aifl/live-layout.json, src/themes/palettes.json   identici
   - public/textures/live/*.png                         identici (schermate di un prodotto fittizio)
   - piano.json                 nuovo: durataFrame 1085 (come AIFL_TOTAL) e i 32 effetti del template (stessi fotogrammi e volumi; «durata»
                                in fotogrammi come sfxDuration: tastiera 24/44, gli altri 90)
