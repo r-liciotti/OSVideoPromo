@@ -33,13 +33,13 @@ const progetto = JSON.parse(fs.readFileSync(path.join(RADICE_REPO, 'package.json
 const MOTORE = leggiConfigurazione(SKILL).motore;
 const NOMI_PASSI = ['modello', 'dipendenze', 'strumenti', 'chrome-finestra', 'ritmo', 'verifica'];
 const tuttiOk = () => Object.fromEntries(NOMI_PASSI.map((p) => [p, { ok: true, data: 'x', secondi: 1 }]));
-const CONFIG = { versione: '1.0.0', motore: { versione: '0.4.1', url: 'https://esempio.it/os-engine.tgz' } };
+const CONFIG = { versione: '1.0.0', motore: { versione: '0.4.2', url: 'https://esempio.it/os-engine.tgz' } };
 // Fine del log della preparazione, per capire da un test fallito come è finito un comando.
 const codaLog = (cartella) => {
   try { return `log della preparazione:\n${fs.readFileSync(path.join(cartella, '.osvideopromo', 'preparazione.log'), 'utf8').split('\n').slice(-30).join('\n')}`; } catch { return 'log della preparazione assente'; }
 };
 
-// Cartella di lavoro con spazi e accento; node_modules collegato a quello del repository (motore 0.4.1 già installato).
+// Cartella di lavoro con spazi e accento; node_modules collegato a quello del repository (motore 0.4.2 già installato).
 function cartellaDiLavoro(prefisso = 'lavoro ') {
   const cartella = path.join(tempDir(prefisso), 'Video promo à');
   fs.mkdirSync(cartella, { recursive: true });
@@ -105,16 +105,16 @@ test('leggiConfigurazione: versione della skill e motore da skill.json', () => {
   conAmbiente({ OSVIDEOPROMO_MOTORE_URL: undefined }, () => {
     const c = leggiConfigurazione(SKILL);
     assert.deepEqual(c, JSON.parse(fs.readFileSync(path.join(SKILL, 'skill.json'), 'utf8')));
-    assert.equal(c.motore.versione, '0.4.1');
-    assert.equal(c.motore.url, 'https://github.com/r-liciotti/os-engine/releases/download/v0.4.1/os-engine-0.4.1.tgz');
+    assert.equal(c.motore.versione, '0.4.2');
+    assert.equal(c.motore.url, 'https://github.com/r-liciotti/os-engine/releases/download/v0.4.2/os-engine-0.4.2.tgz');
   });
 });
 
 test('leggiConfigurazione: OSVIDEOPROMO_MOTORE_URL sostituisce l\'indirizzo del motore', () => {
-  conAmbiente({ OSVIDEOPROMO_MOTORE_URL: 'file:///tmp/os-engine-0.4.1.tgz' }, () => {
+  conAmbiente({ OSVIDEOPROMO_MOTORE_URL: 'file:///tmp/os-engine-0.4.2.tgz' }, () => {
     const c = leggiConfigurazione(SKILL);
-    assert.equal(c.motore.url, 'file:///tmp/os-engine-0.4.1.tgz');
-    assert.equal(c.motore.versione, '0.4.1');
+    assert.equal(c.motore.url, 'file:///tmp/os-engine-0.4.2.tgz');
+    assert.equal(c.motore.versione, '0.4.2');
   });
 });
 
@@ -149,7 +149,7 @@ test('PASSI: l\'ordine dei sei passi', () => {
 
 test('passiDaFare: stato vuoto, tutto fatto, motore cambiato, passo fallito', () => {
   assert.deepEqual(passiDaFare({ passi: {} }, CONFIG), NOMI_PASSI);
-  const pronto = { versioneSkill: '1.0.0', versioneMotore: '0.4.1', passi: tuttiOk() };
+  const pronto = { versioneSkill: '1.0.0', versioneMotore: '0.4.2', passi: tuttiOk() };
   assert.deepEqual(passiDaFare(pronto, CONFIG), []);
   assert.deepEqual(passiDaFare({ ...pronto, versioneMotore: '0.4.0' }, CONFIG), NOMI_PASSI.slice(1));
   assert.deepEqual(passiDaFare({ ...pronto, versioneSkill: '0.9.0' }, CONFIG), NOMI_PASSI);
@@ -315,7 +315,7 @@ test('prepara: il motore installato di versione diversa fa fallire le dipendenze
   scriviFile(path.join(cartella, 'node_modules/os-engine/package.json'), JSON.stringify({ version: '0.0.9' }));
   const { esito } = await preparaCon(cartella, { esegui: finto().esegui });
   assert.equal(esito.pronta, false);
-  assert.match(esito.motivo, /0\.0\.9.*0\.4\.1/);
+  assert.match(esito.motivo, /0\.0\.9.*0\.4\.2/);
 });
 
 test('prepara: la stima degli strumenti è «circa 2 minuti» e i passi hanno una riga ciascuno', async () => {
@@ -616,7 +616,7 @@ test('prepara: motore irraggiungibile → «Non pronta», nessuno stato pronta',
 
 test('prepara: archivio del motore rovinato → «Non pronta», nessuno stato pronta', { timeout: 180_000 }, () => {
   const base = tempDir('rovinato ');
-  const archivio = path.join(base, 'os-engine-0.4.1.tgz');
+  const archivio = path.join(base, 'os-engine-0.4.2.tgz');
   fs.writeFileSync(archivio, Buffer.from('questo non è un archivio tar.gz'));
   const cartella = path.join(base, 'Video promo à');
   const r = spawnSync(process.execPath, [path.join(SKILL, 'prepara.mjs'), '--cartella', cartella], {

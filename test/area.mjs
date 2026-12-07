@@ -20,7 +20,7 @@ export function tempDir(prefisso = 'osvideopromo-') {
 }
 
 // Cartella di lavoro come quella del cliente (nome con spazi e accento): il modello della skill copiato da
-// installaModello e node_modules collegato a quello del repository (os-engine 0.4.1 già installato).
+// installaModello e node_modules collegato a quello del repository (os-engine 0.4.2 già installato).
 // Gli strumenti si lanciano da lì: `node <cartella>/strumenti/<strumento>.mjs …`.
 export async function cartellaDiLavoro(prefisso = 'lavoro ') {
   const { installaModello } = await import('../skill/osvideopromo/prepara.mjs');

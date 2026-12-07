@@ -36,9 +36,6 @@ Chrome: la skill non vede e non chiede password.
 
 Fuori da questo repository, nel motore **os-engine** (che qui non si modifica):
 
-- **bpm di `bgm/house-vibez` sbagliato nel catalogo**: è 122 bpm, il catalogo dice 123. Con l'analisi del ritmo
-  (uv + librosa) non pesa; nel ripiego sui bpm del catalogo (senza uv) i tagli escono di 4-7 fotogrammi. Da
-  correggere in `catalogo/suoni.json` e da ricontrollare sugli altri brani ritmati.
 - **Filtri su contenuti 3D**: un `filter` (anche `blur()` o un filtro SVG) su un contenitore con trasformazioni 3D
   rende il fotogramma vuoto (provato con tilt-reveal, crash-zoom e row-embed). La skill dice di non usarli.
 - **Login dalla finestra di Chrome rifiutato da Shopify e Google**: rifiutano sia Chrome for Testing di
