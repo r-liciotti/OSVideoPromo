@@ -54,12 +54,16 @@ di forza, funzioni da mostrare, durata, formato, lingua, audio, dati, e cosa cam
 
 Le decisioni della fase 0 di OSVideoPromo (vedi `SKILL.md`):
 
-- **modo della cattura**: cartella del progetto → locale; indirizzo → online, con il login fatto dall'utente
-  (`references/cattura.md`). Nel modo online il login si fa qui (`node strumenti/cattura.mjs <nome> --login`),
-  perché senza non si vedono le pagine; la sessione resta per le fasi successive;
 - **voce sì o no** (mai con Ink Press) e **lingua** (predefinito l'italiano). Con la voce, saldo HeyGen con
   `get_current_user`;
-- il video: `node strumenti/nuovo-video.mjs <nome>` (con `--voce` se c'è la voce).
+- **il video**: `node strumenti/nuovo-video.mjs <nome>` (con `--voce` se c'è la voce);
+- **modo della cattura**: cartella del progetto → locale; indirizzo → online, con il login fatto dall'utente.
+  Nel modo online il login si fa già qui, perché senza non si vedono le pagine, e in quest'ordine
+  ([cattura.md](cattura.md), §3): ① `nuovo-video.mjs <nome>` (punto prima); ② `video/<nome>/cattura.json` con
+  `"modo": "online"`, `BASE` e `login` (`url` e `pronto`); ③ `node strumenti/cattura.mjs <nome> --login`, e il
+  login lo fa l'utente nella finestra di Chrome (Claude non vede, non scrive e non chiede password); ④ solo dopo le
+  schermate, `node strumenti/cattura.mjs <nome>`. La sessione resta per le fasi successive; se scade, «Accesso
+  scaduto» e si rifà il ③.
 
 Nella creazione autonoma Claude decide i punti non indicati e li scrive nella specifica, senza chiedere conferma
 (la voce sì o no però si chiede, se l'utente non l'ha detto: costa crediti). Se l'utente ha scelto la musica, prima
@@ -234,7 +238,8 @@ Tutto il dettaglio è in `references/voce.md`; in breve:
    scelta in «voce» (`voiceId`, `nome`, `language`, `speed`). Nella creazione autonoma la voce la sceglie Claude con
    `list_voices` nella lingua decisa nella fase 0.
 2. `node strumenti/stima.mjs <nome>`: controlla i copioni e stima minuti e crediti.
-3. **Ok alla spesa**: saldo (`get_current_user`) e stima, voce scelta, numero di chiamate (una per scena). È l'unica
+3. **Ok alla spesa**: nello stesso messaggio il copione di ogni scena (S01, S02, … con il loro testo), il saldo
+   (`get_current_user`) e la stima, la voce scelta, il numero di chiamate (una per scena). È l'unica
    pausa anche nella creazione autonoma: senza un sì esplicito non si chiama HeyGen. Mentre si aspetta si può fare la
    fase 4 (la cattura non dipende dalla voce) e provare i tempi con `node strumenti/monta-audio.mjs <nome> --prova`.
 4. Dopo l'ok: una `create_speech_without_player` per scena, in parallelo; subito `audio/heygen.json`, poi
@@ -329,9 +334,34 @@ finita: i controlli cominciano qui, non alla fine.
    transform) e non la profondità di campo. Si usa solo l'API di Remotion disponibile in os-engine (elenco in
    `SKILL.md`).
 8. Un commento dell'utente ambiguo («il primo titolo») si chiarisce prima di toccare qualcosa. Un cambiamento alla
-   volta, e se era sbagliato si torna alla versione di prima invece di aggiustare sopra l'errore: prima di ogni
-   modifica si conserva la versione precedente (se git c'è, `video/<nome>/` può essere un repository con un commit
-   per modifica).
+   volta, e se era sbagliato si torna alla versione di prima invece di aggiustare sopra l'errore. Come si conserva
+   la versione precedente: prima di ogni modifica si copia `video/<nome>/src/` e `video/<nome>/piano.json` in
+   `video/<nome>/out/versioni/<tag>/` (lo stesso tag dei fotogrammi di controllo, così immagini e codice di una
+   versione stanno insieme); per tornare indietro si ricopiano al loro posto. Se git c'è, in alternativa
+   `video/<nome>/` può essere un repository con un commit per modifica e `git revert` per tornare indietro.
+9. **Caratteri del prodotto.** os-engine include nella pagina di render i file `.woff2` e `.woff` importati dalle
+   scene (niente rete durante il render). Si copiano i file del carattere in `video/<nome>/src/fonts/`, si
+   caricano con `FontFace` (o una regola `@font-face`) e si tiene fermo il render con `delayRender` finché
+   `document.fonts.ready` non è risolto, poi `continueRender`:
+
+   ```tsx
+   // video/<nome>/src/caratteri.ts
+   import inter from './fonts/Inter-Variable.woff2';
+   import { continueRender, delayRender } from 'remotion';
+
+   const attesa = delayRender('caratteri del prodotto');
+   const carattere = new FontFace('Inter', `url(${inter}) format('woff2')`, { weight: '100 900' });
+   carattere.load().then((f) => { document.fonts.add(f); return document.fonts.ready; }).then(() => continueRender(attesa));
+   export const FONT = "'Inter', 'Helvetica Neue', Arial, sans-serif";
+   ```
+
+   Le scene importano `FONT` da `./caratteri` e lo usano in `fontFamily`. Per TypeScript basta un file
+   `video/<nome>/src/woff.d.ts` con `declare module '*.woff2' { const url: string; export default url; }`. Si usano
+   solo caratteri con licenza adatta (OFL e simili, o forniti dal marchio): nel modo locale i file stanno spesso nel
+   progetto, nel modo online si vede il nome negli stili calcolati e si cerca il file con la sua licenza. Se non si
+   può usare, si sceglie un carattere di sistema simile come ripiego (sempre con un elenco di riserva in
+   `fontFamily`) e lo si scrive nella specifica. SF Pro e Iowan delle demo non si ridistribuiscono e su Windows
+   mancano: vanno sempre sostituiti. Nei fotogrammi di controllo si guarda che il carattere sia quello giusto.
 
 **Risultato**: scene finite una per una; fotogrammi di controllo in `out/qa/`; un video reso per ogni giro.
 
@@ -462,12 +492,32 @@ render finale e la consegna.
    tolgono; i testi si riscrivono sull'immagine finale; anche le parti solo animate hanno una didascalia, nessun
    tratto muto.
 5. Allineamento finale di suono e immagine: ogni effetto si controlla sul suo fotogramma (se la timeline è cambiata
-   dopo la fase 6, prima si riallinea e poi si controlla). Con i tagli sul battito, il controllo dopo il render di
-   `music-beat-sync.md` §5 (errore dei tagli ≤ 3 fotogrammi) con gli strumenti di OSVideoPromo si fa così: i tagli
-   vengono dagli stessi battiti di `ritmo.json` (con la voce, `monta-audio.mjs` li aggancia entro 4 fotogrammi) e il
-   mix mette i suoni al campione esatto; resta lo scarto della catena di codifica (sound-design §4.6), che si
-   misura una volta con uno script Node sull'audio del video reso (FFmpeg di os-engine) se i tagli sembrano in
-   ritardo all'ascolto.
+   dopo la fase 6, prima si riallinea e poi si controlla). **Con i tagli sul battito, ogni taglio deve cadere entro
+   3 fotogrammi da un battito: è un criterio di passaggio** (`music-beat-sync.md` §5). Si controlla con i numeri,
+   senza strumenti nuovi: per ogni taglio (i `from` della tabella delle inquadrature; con la voce anche i `da` delle
+   scene in `timeline.json`, che sono fotogrammi del video) si calcola la distanza dal battito più vicino fra
+   `beatF = round(battito × 30)`, con i `battiti` (secondi) di `video/<nome>/audio/ritmo.json`. Per esempio con
+   questo script, salvato in `video/<nome>/controlla-battiti.mjs` e lanciato dalla cartella di lavoro:
+
+   ```js
+   // node video/<nome>/controlla-battiti.mjs <nome> <from> <from> …   (senza fotogrammi: i «da» di timeline.json)
+   import fs from 'node:fs';
+   const [nome, ...arg] = process.argv.slice(2);
+   const dir = `video/${nome}`;
+   const battiti = JSON.parse(fs.readFileSync(`${dir}/audio/ritmo.json`, 'utf8')).battiti.map((s) => Math.round(s * 30));
+   const tagli = arg.length ? arg.map(Number) : JSON.parse(fs.readFileSync(`${dir}/timeline.json`, 'utf8')).scene.map((s) => s.da).filter((f) => f > 0);
+   for (const t of tagli) {
+     const scarto = Math.min(...battiti.map((b) => Math.abs(b - t)));
+     console.log(`${t}: ${scarto} fotogrammi dal battito ${scarto <= 3 ? 'ok' : 'FUORI'}`);
+   }
+   ```
+
+   Un taglio «FUORI» si corregge prima della consegna: senza voce si riporta il suo `from` a `beatF(n)`; con la
+   voce, se `monta-audio.mjs` non ha trovato un battito entro 4 fotogrammi, si allunga la scena con `durataMinima`
+   fino al battito successivo (silenzio in più, mai la voce stirata) e si rilancia `monta-audio.mjs`. Il mix mette i
+   suoni al campione esatto; se dopo il render i tagli sembrano comunque in ritardo all'ascolto, è lo scarto della
+   catena di codifica (sound-design §4.6), da misurare con uno script Node sull'audio del video reso (FFmpeg di
+   os-engine). `ritmo.mjs` non si lancia sul video finito: riscriverebbe `ritmo.json` e i battiti del piano.
 6. Le correzioni del rapporto tornano al piccolo ciclo: scostamenti dal progetto o dallo storyboard → fase 3;
    problemi di immagine → fase 5; problemi di suono → fase 6; voce → fase 3V (con un nuovo ok alla spesa). Finché la
    lista non passa; poi il render finale, che rifà le due versioni del punto 1.

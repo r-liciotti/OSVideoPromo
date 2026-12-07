@@ -7,12 +7,14 @@ punti di conferma.
 
 ## Indice
 
-- Brief del prodotto e prova sicura dei materiali
-- Tabella richieste-decisioni
-- Direzione visiva e styleframe
-- Abbinamento funzioni-inquadrature
-- Nomi delle schede della galleria
-- Conferma dello storyboard e via libera alla produzione
+- 1. Brief del prodotto
+- 2. Tabella richieste-decisioni
+- 3. Direzione visiva
+- 4. Abbinamento funzioni-inquadrature
+- 5. Nomi delle schede della galleria
+- 6. Conferma dello storyboard
+- Valori predefiniti e salti
+- Forma di ogni risposta
 
 ## 1. Brief del prodotto
 
@@ -150,7 +152,7 @@ Ricevuto un nome, nell'ordine:
    della cartella e si sceglie dal nome esportato, dai commenti e dal significato della variante.
 4. L'anteprima della variante è `styles[].media.url` (`./media/<file>.mp4`), cioè `galleria/media/<file>.mp4` dopo
    che `galleria.mjs` ha scaricato le anteprime. Nella specifica si annotano: scheda, variante, file della scheda,
-   TSX esatto della demo, anteprima. Se la galleria dice «Galleria non ancora pubblicata», l'anteprima non c'è: lo si
+   TSX esatto della demo, anteprima. Se `node strumenti/galleria.mjs` stampa «Galleria non ancora pubblicata», l'anteprima non c'è: lo si
    annota e non si dice di aver confrontato con l'anteprima.
 5. Se la scheda usa componenti comuni, si prendono da `src/lib/` (o si copiano nel video per cambiarli).
 6. Si tengono curve, proporzioni dei tempi, momento in cui si toglie la maschera e parametri delle «Insidie note»

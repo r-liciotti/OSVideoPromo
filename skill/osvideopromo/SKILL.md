@@ -134,6 +134,16 @@ spiega come collegarlo: in Claude, Impostazioni → Connettori → HeyGen → Co
 Poi si crea il video: `node strumenti/nuovo-video.mjs <nome>` (aggiungere `--voce` se c'è la voce, oppure
 `--modello inkpress` per il modello).
 
+**Cattura online, in quest'ordine** (dettagli in [references/cattura.md](references/cattura.md), §3):
+
+1. `node strumenti/nuovo-video.mjs <nome>` (il video deve esistere prima del login);
+2. `video/<nome>/cattura.json` con `"modo": "online"`, `BASE` e `login` (`url` della pagina di accesso e `pronto`,
+   un selettore che c'è solo da collegati);
+3. `node strumenti/cattura.mjs <nome> --login`: si apre Chrome con finestra e **il login lo fa l'utente**; Claude
+   aspetta «Accesso fatto»;
+4. solo dopo, le schermate: `node strumenti/cattura.mjs <nome>` (poche pagine per il controllo del prodotto e lo
+   styleframe; tutte nella fase 4).
+
 ## Quattro usi
 
 1. **Promo completo, modello Ink Press**: per un risultato molto simile al promo del modello →
@@ -213,7 +223,11 @@ leggere scheda e codice della demo pensa Claude.
    (aesthetic-rules R4); gli altri battiti muovono solo gli elementi. Metodo:
    `node_modules/os-engine/catalogo/references/music-beat-sync.md`. Con la musica si consegnano **sempre due
    versioni**, con e senza musica (gli effetti restano): `render.mjs` le fa da sola dalla stessa timeline
-   (`<nome>.mp4` e `<nome>-senza-musica.mp4`), così l'utente può mettere un'altra musica.
+   (`<nome>.mp4` e `<nome>-senza-musica.mp4`), così l'utente può mettere un'altra musica. **Criterio di passaggio:
+   ogni taglio cade entro 3 fotogrammi da un battito.** Prima della consegna si confronta ogni `from` della tabella
+   delle inquadrature (con la voce, ogni `da` di `timeline.json`) con i battiti di `video/<nome>/audio/ritmo.json`
+   (`round(battito in secondi × 30)`); se un taglio è fuori, si corregge prima di consegnare
+   (`references/pipeline.md`, fase 7, punto 5).
 
 6. **Per usare una scheda si controlla prima l'indice della galleria e si legge il codice esatto della demo.** Nome
    della scheda e variante si controllano in `galleria/api/library.json`; poi la «Implementazione di riferimento»
@@ -332,8 +346,11 @@ copia, non si condivide, non si mette in archivi), niente schermate con dati ver
 - **Demo** (`node_modules/os-engine/catalogo/demos/<categoria>/<nome>/`): codice completo da copiare in
   `video/<nome>/src/` insieme ai file comuni che importa (`demos/_fixtures/`: `Look.tsx`, `Polish.tsx`,
   `Brand.tsx`, …; sistemare i percorsi relativi). Il marchio e i testi delle demo («Jingke») si sostituiscono con
-  quelli del prodotto. Le demo usano caratteri di sistema del Mac (SF Pro, Iowan): nel video si usano quelli del
-  prodotto. Le texture delle demo (`demos/_textures/`) si sostituiscono con le schermate catturate.
+  quelli del prodotto. Le texture delle demo (`demos/_textures/`) si sostituiscono con le schermate catturate.
+- **Caratteri**: le demo usano caratteri di sistema del Mac (SF Pro, Iowan), che non si possono ridistribuire e su
+  Windows non ci sono: nel video si usano quelli del prodotto, caricati dai loro file (vedi
+  `references/pipeline.md`, fase 5, «Caratteri»). Solo caratteri che si possono usare (licenza libera come OFL, o
+  del marchio Overside); altrimenti un carattere di sistema simile come ripiego, scritto nella specifica.
 - **Suoni**: effetti e brani si indicano con il loro id nel piano; li scarica e li mescola `render.mjs`. Licenze e
   indirizzi stanno in `node_modules/os-engine/catalogo/suoni.json` e `suoni-extra.json`.
 - **Modello Ink Press**: `references/inkpress.md`.
