@@ -4,7 +4,11 @@
 //   file audio: un percorso (assoluto, o relativo alla cartella di lavoro).
 // Scrive video/<nome>/audio/ritmo.json:
 //   { bpm, fase, battiti: [s], colpi: { kick: [s], snare: [s], hihat: [s] }, origine: "librosa" | "catalogo",
-//     brano: { id } | { file }, inizio: s }
+//     brano: { id } | { file }, inizio: s, battitiCassa?: [s] }
+// battitiCassa (solo se ci sono i kick): per ogni battito, il colpo di cassa vero più vicino entro 4,5 fotogrammi (e un terzo
+// di battito, lontano dal mezzo battito), o il battito stesso. La griglia di librosa è regolare, la cassa no: nei brani prova (cat-walk) i colpi forti di inizio
+// frase cadono ~3 fotogrammi dopo la griglia e gli altri sopra. I tagli si fanno su battitiCassa; se qualche battito
+// si sposta di 2 fotogrammi o più, un AVVISO lo dice.
 // e mette i battiti (secondi) in piano.json, «musica.battiti»: monta-audio.mjs vi aggancia i tagli delle scene.
 // «brano» e «inizio» dicono per quale musica valgono i battiti: render.mjs avvisa e monta-audio.mjs si ferma se
 // piano.musica non è più quella.
@@ -123,6 +127,15 @@ if (!ritmo) {
   ritmo = { ...dalCatalogo(file, bpm), origine: 'catalogo' };
 }
 
+// Per ogni battito, il kick più vicino entro `tolleranza` secondi, altrimenti il battito (secondi, 4 decimali).
+function battitiSullaCassa(battiti, kick, tolleranza) {
+  return battiti.map((b) => {
+    let vicino = null;
+    for (const k of kick) if (Math.abs(k - b) <= tolleranza && (vicino === null || Math.abs(k - b) < Math.abs(vicino - b))) vicino = k;
+    return arrotonda(vicino ?? b);
+  });
+}
+
 // musica.inizio (secondi del brano da cui parte la musica, vedi suoni.mjs): gli istanti passano al tempo del video,
 // cioè meno inizio, e quelli prima dell'inizio si tolgono. Così beatF(n) e i tagli restano sul battito vero.
 const inizio = piano.musica?.inizio ?? 0;
@@ -136,6 +149,15 @@ if (inizio > 0) {
     battiti: sposta(ritmo.battiti),
     colpi: Object.fromEntries(Object.entries(ritmo.colpi).map(([k, v]) => [k, sposta(v)])),
   };
+}
+
+if (ritmo.colpi.kick.length) {
+  ritmo.battitiCassa = battitiSullaCassa(ritmo.battiti, ritmo.colpi.kick, Math.min(4.5 / 30, 60 / ritmo.bpm / 3));
+  const spostati = ritmo.battiti.map((b, i) => Math.round((ritmo.battitiCassa[i] - b) * 30)).filter((d) => Math.abs(d) >= 2);
+  if (spostati.length) {
+    const max = spostati.reduce((a, d) => (Math.abs(d) > Math.abs(a) ? d : a));
+    console.log(`AVVISO: in ${spostati.length} battiti su ${ritmo.battiti.length} la cassa vera è a 2 o più fotogrammi dalla griglia (fino a ${max > 0 ? '+' : ''}${max}): i tagli vanno su battitiCassa di ritmo.json, non sulla griglia`);
+  }
 }
 
 scriviJson(path.join(dirAudio, 'ritmo.json'), ritmo);

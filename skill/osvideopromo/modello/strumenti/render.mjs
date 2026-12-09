@@ -1,5 +1,5 @@
 // Render del video con os-engine (o in bozza a metà risoluzione) e anteprima nel browser.
-// Uso: node render.mjs <nome> [--bozza] [--anche-senza-musica | --senza-musica] [--senza-cache]
+// Uso: node render.mjs <nome> [--bozza] [--anche-senza-musica | --senza-musica] [--senza-cache] [--mbit N]
 //      node render.mjs <nome> --studio   → anteprima nel browser (si chiude con Ctrl+C)
 //      node render.mjs prova             → video di prova della preparazione: <cartella di lavoro>/.osvideopromo/prova.mp4
 // Uscita in video/<nome>/out/: un solo video, <nome>.mp4 (in bozza <nome>-bozza.mp4), con la musica se il piano ce
@@ -10,6 +10,11 @@
 // ([{ id, frame, volume?, durata? }]) e voce (audio/voce.wav, se c'è).
 // Il video si rende a pezzi con una cache in out/<nome>[-bozza].pezzi (vedi pezzi.mjs): un pezzo con la stessa
 // impronta non si rifà. --senza-cache rende tutto da capo, senza cache.
+// Qualità (Mac): bitrate medio MBIT Mbit/s, 4 salvo --mbit N. Il predefinito di os-engine, 1 Mbit/s, è tarato su slide e
+// avatar; una promo è quasi tutta movimento. Misura sulla prova 3 (promo-suggestio-mkt, 30 s, SSIM medio sui fotogrammi
+// senza perdite): 1 Mbit/s 4,6 MB, l'albero che ruota impastato (f470 0,987, f500 0,983); 4 Mbit/s 15,6 MB, 0,996 /
+// 0,992 e a vista uguale all'originale; 8 Mbit/s 30,6 MB, nessun guadagno (0,997 / 0,993). Su Windows non conta:
+// l'encoder lavora a qualità costante. Il bitrate è nell'impronta della cache: cambiarlo rifà i pezzi.
 // Se audio/ritmo.json non è della musica del piano (altro brano o altro «inizio»), un AVVISO: rilanciare ritmo.mjs.
 // In errore: una riga «ERRORE: …» e codice 1.
 import fs from 'node:fs';
@@ -28,8 +33,12 @@ const senzaCache = args.includes('--senza-cache') || prova;
 const soloSenzaMusica = args.includes('--senza-musica');
 const ancheSenzaMusica = args.includes('--anche-senza-musica');
 const OPZIONI = ['--bozza', '--senza-cache', '--senza-musica', '--anche-senza-musica', '--studio'];
-const sconosciute = args.slice(1).filter((a) => !OPZIONI.includes(a));
-if (sconosciute.length) esci(`opzione sconosciuta: ${sconosciute.join(' ')} (uso: render.mjs <nome> [--bozza] [--anche-senza-musica | --senza-musica] [--senza-cache] [--studio])`);
+const MBIT = 4;
+const iMbit = args.indexOf('--mbit');
+const mbit = iMbit < 0 ? MBIT : Number(args[iMbit + 1]);
+if (iMbit >= 0 && !(mbit > 0 && mbit <= 50)) esci(`--mbit vuole un numero di Mbit/s fra 0 e 50 (valore: ${args[iMbit + 1] ?? 'mancante'})`);
+const sconosciute = args.slice(1).filter((a, i) => !OPZIONI.includes(a) && !(iMbit >= 0 && (i + 1 === iMbit || i + 1 === iMbit + 1)));
+if (sconosciute.length) esci(`opzione sconosciuta: ${sconosciute.join(' ')} (uso: render.mjs <nome> [--bozza] [--anche-senza-musica | --senza-musica] [--senza-cache] [--mbit N] [--studio])`);
 const relativo = (f) => path.relative(RADICE, f).split(path.sep).join('/');
 
 const dir = cartellaDaNome(nome);
@@ -112,6 +121,7 @@ async function rendi({ uscita, cache }) {
       uscita,
       publicDir,
       ...(bozza ? { scala: 0.5 } : {}),
+      mbit,
       ...(cache ? { pezzi: pezziVideo({ radice: RADICE, dir, durata, ingresso: testo }), cache } : {}),
       suAvanzamento: stampaAvanzamento,
     });

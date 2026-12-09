@@ -205,6 +205,14 @@ test('render: con la musica esce un solo video, con la musica; --anche-senza-mus
   const x = strumento('render', 'con-musica', '--bozza', '--anche-senza');
   assert.notEqual(x.status, 0);
   assert.match(x.stderr, /^ERRORE: .*opzione sconosciuta/m);
+  // --mbit: un numero di Mbit/s; senza numero o fuori misura si ferma prima di rendere
+  for (const v of [[], ['zero'], ['0'], ['80']]) {
+    const m = strumento('render', 'con-musica', '--bozza', '--mbit', ...v);
+    assert.notEqual(m.status, 0, `--mbit ${v.join(' ')}`);
+    assert.match(m.stderr, /^ERRORE: --mbit vuole un numero di Mbit\/s/m);
+  }
+  const b = strumento('render', 'con-musica', '--bozza', '--senza-musica', '--mbit', '2');
+  assert.equal(b.status, 0, b.testo);
 });
 
 test('render: senza src/Video.tsx si ferma con un errore chiaro', () => {

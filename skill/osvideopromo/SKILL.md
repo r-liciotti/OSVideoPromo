@@ -329,7 +329,7 @@ originale. In OSVideoPromo valgono così:
 | `gallery/api/library.json`, galleria in rete | `galleria/api/library.json`, `node strumenti/galleria.mjs` |
 | `public/`, `staticFile()`, `out/qa/` | `video/<nome>/public/`, `video/<nome>/out/qa/` |
 | `npm i @remotion/motion-blur` | niente da installare: `CameraMotionBlur` da `@remotion/motion-blur` funziona già |
-| `ffmpeg` da riga di comando | l'FFmpeg di os-engine da uno script Node: `import { ffmpeg } from 'os-engine/ffmpeg'` |
+| `ffmpeg` da riga di comando | l'FFmpeg di os-engine da uno script Node: `import { ffmpeg } from 'os-engine/ffmpeg'`, una funzione: `ffmpeg(['-i', …])` (aggiunge `-hide_banner -v error -y`, restituisce lo stdout) |
 
 Le scene possono importare da `remotion`, `@remotion/motion-blur` o `os-engine`: è lo stesso sottoinsieme. Esiste
 **solo** questa API: `Composition`, `registerRoot`, `useCurrentFrame`, `useVideoConfig`, `Sequence`, `Freeze`,

@@ -120,7 +120,9 @@ tutto il video, così che ogni discussione sulla direzione avvenga prima della p
    anteprime della galleria o da brevi prove di movimento. Con un marchio dalle regole rigide o un video di
    riferimento preciso, lo styleframe si può saltare scrivendo il motivo.
 5. Se l'utente dà un video di riferimento: si estraggono circa 100 fotogrammi e si montano in fogli di miniature
-   (4×5), con l'FFmpeg di os-engine da uno script Node (`import { ffmpeg } from 'os-engine/ffmpeg'`, con i filtri
+   (4×5), con l'FFmpeg di os-engine da uno script Node (`import { ffmpeg } from 'os-engine/ffmpeg'`: è una **funzione**,
+   non il percorso del programma; `ffmpeg(['-i', 'rif.mp4', '-vf', 'select=…,tile=4x5', 'foglio-%02d.png'])` aggiunge
+   da sé `-hide_banner -v error -y`, restituisce lo stdout e lancia un errore se FFmpeg fallisce; con i filtri
    `select=eq(n,…)` e `tile=4x5`); si scompone ogni animazione, transizione ed effetto in una tabella «tecnica |
    come la fa il riferimento | cosa si prende» nella specifica. **Si adatta con criterio, non si copia per forza.**
    Lo stesso per le immagini di riferimento: descrivono la sensazione di «un tipo di inquadratura», non l'ordine di
@@ -188,6 +190,25 @@ storyboard completo.
    (codice o cattura). Se non c'è, la frase cambia; non si inventano funzioni né schermate. Con le schermate
    dell'utente si controlla che ognuna mostri davvero ciò che dice il suo nome.
 
+5. **Promo «di marketing» (poche schermate).** Quando l'utente chiede una promo che venda più che mostrare l'app
+   (prova 3, Suggestio), la tabella non parte dall'elenco delle funzioni ma da un racconto in cinque tempi, una o due
+   inquadrature ciascuno: **problema** del cliente finale (una domanda o una situazione, mai un dato) → **risposta**
+   (il nome del prodotto e cosa fa, in una frase) → **come funziona** (uno o due passaggi veri) → **beneficio**
+   (una funzione vista nelle schermate, detta come vantaggio) → **marchio**. Regole:
+   - le schermate vere restano per il «come funziona» (2 inquadrature su 7 bastano); il resto sono schede
+     tipografiche o di interfaccia disegnata: la maggior parte delle 124 schede non chiede schermate (soprattutto
+     le cartelle `typography`, `ui-entrance`, `interaction`, `effects`, `transition`, `outro` di `shots/`);
+   - **la regola vincolante 1 vale uguale**: niente numeri, percentuali o risultati di vendita inventati. Il
+     problema è una domanda («Quale scelgo?»), il beneficio è una funzione vera («9 template»), i nomi e le frasi
+     dell'interfaccia disegnata si leggono dalle schermate pulite (`controlla-testo.mjs --immagine`). Ogni contesto
+     detto a parole si vede: «nel tuo negozio» senza un negozio a schermo è una promessa non dimostrata (rilievo
+     della revisione della prova 3);
+   - l'interfaccia disegnata (domanda e risposte del prodotto rifatte in grafica) è un compromesso: si scrive nella
+     tabella richieste→decisioni di `spec.md`, con i testi veri e la schermata da cui vengono;
+   - una sola tecnica «parola che cambia» per video (rullo verticale, pillola che scorre, colonna di parole): sono
+     tutte la stessa idea, due nello stesso video sono una ripetizione;
+   - con la sola musica il ritmo tiene il racconto: un grande colpo sulla risposta, uno a metà, uno sul marchio.
+
 **Risultato**: tabella funzioni-inquadrature (con «come lo dimostra il video»); nomi delle schede, varianti, codice
 delle demo e anteprime di riferimento (`galleria/api/library.json`, vedi `references/creazione-insieme.md` §5).
 
@@ -228,7 +249,11 @@ Come si scrive la timeline nel codice:
 - **senza voce**: una sola tabella delle inquadrature (per esempio `SHOTS` in `video/<nome>/src/Video.tsx`), unica
   fonte dei tempi; con la musica i suoi `from` sono `beatF(n)`, con i battiti di `video/<nome>/audio/ritmo.json`
   (`bpm`, `fase` in secondi, `battiti` in secondi): `beatF = (n) => Math.round((fase + n * 60 / bpm) * 30)`; gli
-  accenti rari si agganciano ai colpi veri di `colpi`. La conversione in fotogrammi si fa solo qui, alla fine. La
+  accenti rari si agganciano ai colpi veri di `colpi`. **Se `ritmo.json` ha `battitiCassa`** (c'è quando librosa
+  trova i kick), i tagli si fanno su quelli: `beatF = (n) => Math.round(battitiCassa[n] * 30)`. La griglia è
+  regolare, la cassa no: in cat-walk i colpi forti di inizio frase (ogni 8 battiti) cadono ~3 fotogrammi dopo la
+  griglia, gli altri sopra; spostare `musica.inizio` sposta insieme griglia e cassa e non serve (prova 3).
+  `ritmo.mjs` avvisa quando qualche battito si sposta di 2 fotogrammi o più. La conversione in fotogrammi si fa solo qui, alla fine. La
   prima inquadratura parte sempre da 0 (con `fase` > 0, `beatF(0)` non vale 0: il primo battito cade qualche
   fotogramma dopo l'inizio). La somma delle durate va in `piano.json` come `durataFrame`;
 - **con la voce**: i tempi li decide la voce (fase 3V): ogni scena è una `ScenaVoce` e i movimenti si agganciano alle
@@ -329,7 +354,10 @@ finita: i controlli cominciano qui, non alla fine.
    dall'anteprima». Il codice delle demo è la verità dei parametri tarati (curve, proporzioni dei tempi, momento in
    cui si toglie la maschera, modi di evitare le insidie note): si può adattare al prodotto, ma i parametri delle
    «Insidie note» o decisivi non si abbassano, la qualità solo sale. Riscrivere dal nome e da come lo si è capito
-   vuol dire buttare via la taratura: la resa è di un gradino peggiore.
+   vuol dire buttare via la taratura: la resa è di un gradino peggiore. **Durata della scena**: dentro la `Sequence`
+   di `Video.tsx`, `useVideoConfig().durationInFrames` è la durata del **video intero**, non della scena (in os-engine
+   la `Sequence` sposta solo il tempo). Le demo che ricavano i tempi da lì (uscite, «ultimi N fotogrammi») vanno
+   adattate fissando la durata nella scena (`const DURATA = 114`), la stessa della tabella delle inquadrature.
 2. **`PageCam` è la base di ogni inquadratura di una pagina vera**: texture della pagina intera + camera 2.5D a
    fotogrammi chiave + elementi sopra nello spazio della pagina; i figli si posizionano in px CSS della pagina, nello
    stesso sistema di `live-layout.json`. Per le schermate che non escono da `cattura.mjs` (modo «browser
@@ -340,7 +368,9 @@ finita: i controlli cominciano qui, non alla fine.
    (con la voce, anche il foglio della scena: `node strumenti/fotogrammi.mjs <nome> --scene S03`), e si guarda a occhio composizione, sbavature, nitidezza del testo prima di
    dirla finita. I fotogrammi restano archiviati per versione in `out/qa/<tag>/`: se l'utente risponde con un
    fotogramma, si ritrova subito.
-4. **Dopo ogni giro di modifiche si rende tutto**: `node strumenti/render.mjs <nome>` (o `--bozza` per i giri
+4. **Dopo ogni giro di modifiche si rende tutto**: `node strumenti/render.mjs <nome>` (sul Mac a 4 Mbit/s: il
+   predefinito di os-engine, 1 Mbit/s, è per slide e avatar e impasta le parti in movimento; `--mbit N` solo se
+   l'utente vuole un file più leggero o più pesante. O `--bozza` per i giri
    intermedi; con la voce il render a pezzi rifà solo le scene cambiate, senza voce ogni modifica alle scene rifà
    tutti i pezzi, che hanno la stessa impronta), poi i fotogrammi chiave. In pratica:
    «si cambia un'inquadratura, si controllano i suoi fotogrammi, poi si rende tutto»: costa poco ed evita sorprese
@@ -560,7 +590,8 @@ render finale e la consegna.
    import fs from 'node:fs';
    const [nome, ...arg] = process.argv.slice(2);
    const dir = `video/${nome}`;
-   const battiti = JSON.parse(fs.readFileSync(`${dir}/audio/ritmo.json`, 'utf8')).battiti.map((s) => Math.round(s * 30));
+   const ritmo = JSON.parse(fs.readFileSync(`${dir}/audio/ritmo.json`, 'utf8'));
+   const battiti = (ritmo.battitiCassa ?? ritmo.battiti).map((s) => Math.round(s * 30)); // la cassa vera, se c'è
    const tagli = arg.length ? arg.map(Number) : JSON.parse(fs.readFileSync(`${dir}/timeline.json`, 'utf8')).scene.map((s) => s.da).filter((f) => f > 0);
    for (const t of tagli) {
      const scarto = Math.min(...battiti.map((b) => Math.abs(b - t)));
@@ -573,7 +604,8 @@ render finale e la consegna.
    La prova vera è la **misura sull'audio del video reso**: con uno script (librosa via uv, o l'FFmpeg di os-engine
    per l'inviluppo) si trovano gli attacchi della cassa vicino a ogni taglio e si registra lo scarto in `spec.md`
    (metodo, data, valori). Gli accenti forti di molti brani cadono sul mezzo battito: si agganciano ai `colpi`, non
-   alla griglia.
+   alla griglia. Uno scarto di ~3 fotogrammi solo su alcuni tagli, sempre nello stesso verso, è la cassa forte di
+   inizio frase più tarda della griglia: il taglio va su `battitiCassa`, non si sposta `inizio`.
 
    Un taglio «FUORI» si corregge prima della consegna: senza voce si riporta il suo `from` a `beatF(n)`; con la
    voce, se `monta-audio.mjs` non ha trovato un battito entro 4 fotogrammi, si allunga la scena con `durataMinima`

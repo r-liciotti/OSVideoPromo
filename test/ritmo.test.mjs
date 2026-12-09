@@ -198,10 +198,25 @@ test('con uv (finto): lancia «uv run --no-build --python 3.11 --with librosa --
   assert.ok(fs.existsSync(argomenti[9]));
   assert.ok(argomenti[10].endsWith('.wav'), 'il brano arriva a librosa come WAV mono (lo legge qualunque formato)');
   const j = leggi(path.join(dir, 'audio', 'ritmo.json'));
-  assert.deepEqual(j, { ...RISPOSTA, origine: 'librosa', brano: { id: BRANO }, inizio: 0 });
+  // battitiCassa: il kick a 0,7 s è a 0,06 fotogrammi dal battito 0,6979 (lo prende, senza avviso); il terzo battito
+  // non ha kick vicino e resta sé stesso
+  assert.deepEqual(j, { ...RISPOSTA, origine: 'librosa', brano: { id: BRANO }, inizio: 0, battitiCassa: [0.21, 0.7, 1.1858] });
   assert.deepEqual(leggi(path.join(dir, 'piano.json')).musica.battiti, RISPOSTA.battiti);
   assert.ok(!r.stdout.includes('AVVISO'));
   assert.deepEqual(fs.readdirSync(path.join(dir, 'audio')), ['ritmo.json'], 'nessun file provvisorio rimasto');
+});
+
+test('con uv (finto) e la cassa 3 fotogrammi dopo la griglia: battitiCassa sui kick veri e un AVVISO', { skip: PROVA_POSIX || NO_BRANO }, () => {
+  // come cat-walk: il kick del secondo battito arriva 0,1 s (3 fotogrammi) dopo; uno a 0,3 s dal battito non conta
+  const risposta = { ...RISPOSTA, colpi: { ...RISPOSTA.colpi, kick: [0.21, 0.7979, 1.4858] } };
+  mettiUv(`#!/bin/sh\necho '${JSON.stringify(risposta)}'\n`);
+  const dir = video('ritmo-cassa-tardi', { musica: { id: BRANO } });
+  const r = ritmo('ritmo-cassa-tardi', BRANO);
+  togliUv();
+  assert.equal(r.status, 0, r.testo);
+  assert.deepEqual(leggi(path.join(dir, 'audio', 'ritmo.json')).battitiCassa, [0.21, 0.7979, 1.1858]);
+  assert.match(r.stdout, /AVVISO: in 1 battiti su 3 la cassa vera è a 2 o più fotogrammi dalla griglia \(fino a \+3\): i tagli vanno su battitiCassa/);
+  assert.deepEqual(leggi(path.join(dir, 'piano.json')).musica.battiti, RISPOSTA.battiti, 'i battiti del piano restano la griglia (monta-audio.mjs)');
 });
 
 test('con uv che non riesce: si passa ai bpm del catalogo, con l\'avviso', { skip: PROVA_POSIX || NO_BRANO }, () => {
