@@ -22,10 +22,10 @@ const lancia = (...argomenti) => {
 
 test('leggiArgomenti: nome, --titolo, --file, --app (predefinita Google Chrome) ed --elenco', () => {
   assert.deepEqual(m.leggiArgomenti(['promo', '--titolo', 'Suggestio · Domande', '--file', '03-domande.png']), {
-    nome: 'promo', titolo: 'Suggestio · Domande', file: '03-domande.png', app: 'Google Chrome', elenco: false,
+    nome: 'promo', titolo: 'Suggestio · Domande', id: undefined, file: '03-domande.png', app: 'Google Chrome', elenco: false,
   });
   assert.equal(m.leggiArgomenti(['promo', '--titolo', 'X', '--file', 'a.png', '--app', 'Safari']).app, 'Safari');
-  assert.deepEqual(m.leggiArgomenti(['--elenco']), { nome: undefined, titolo: undefined, file: undefined, app: 'Google Chrome', elenco: true });
+  assert.deepEqual(m.leggiArgomenti(['--elenco']), { nome: undefined, titolo: undefined, id: undefined, file: undefined, app: 'Google Chrome', elenco: true });
   assert.throws(() => m.leggiArgomenti(['promo', '--titolo', 'X']), /--file/);
   assert.throws(() => m.leggiArgomenti(['promo', '--file', 'a.png']), /--titolo/);
   assert.throws(() => m.leggiArgomenti(['promo', '--titolo', 'X', '--file', '../fuori.png']), /file/);
@@ -36,14 +36,14 @@ test('leggiArgomenti: nome, --titolo, --file, --app (predefinita Google Chrome) 
 
 test('leggiFinestre: una riga JSON per finestra, righe vuote o rotte saltate', () => {
   const uscita = [
-    '{"id":101,"app":"Google Chrome","titolo":"Suggestio · Domande - Google Chrome","larghezza":1440,"altezza":900}',
+    '{"id":101,"app":"Google Chrome","titolo":"Suggestio · Domande - Google Chrome","larghezza":1440,"altezza":900,"sulloSchermo":true}',
     '',
     'avviso qualsiasi di swift',
     '{"id":7,"app":"Finder","titolo":"","larghezza":800,"altezza":600}',
   ].join('\n');
   assert.deepEqual(m.leggiFinestre(uscita), [
-    { id: 101, app: 'Google Chrome', titolo: 'Suggestio · Domande - Google Chrome', larghezza: 1440, altezza: 900 },
-    { id: 7, app: 'Finder', titolo: '', larghezza: 800, altezza: 600 },
+    { id: 101, app: 'Google Chrome', titolo: 'Suggestio · Domande - Google Chrome', larghezza: 1440, altezza: 900, sulloSchermo: true },
+    { id: 7, app: 'Finder', titolo: '', larghezza: 800, altezza: 600, sulloSchermo: false },
   ]);
 });
 
@@ -56,6 +56,18 @@ test('scegliFinestra: app esatta e titolo contenuto (senza maiuscole); nessuna o
   assert.equal(m.scegliFinestra(finestre, { app: 'Google Chrome', titolo: 'domande' }).id, 1);
   assert.throws(() => m.scegliFinestra(finestre, { app: 'Google Chrome', titolo: 'Template' }), /nessuna finestra/i);
   assert.throws(() => m.scegliFinestra(finestre, { app: 'Google Chrome', titolo: 'Suggestio' }), /2 finestre/);
+});
+
+test('scegliFinestra: una finestra a tutto schermo (non «sullo schermo» per CoreGraphics) si trova; con due finestre dello stesso negozio si sceglie con --id', () => {
+  const tuttoSchermo = [{ id: 9, app: 'Google Chrome', titolo: 'Negozio · Suggestio · Shopify', larghezza: 1792, altezza: 1120, sulloSchermo: false }];
+  assert.equal(m.scegliFinestra(tuttoSchermo, { app: 'Google Chrome', titolo: 'negozio' }).id, 9);
+  const due = [...tuttoSchermo, { id: 10, app: 'Google Chrome', titolo: 'Negozio · Assistenza · Shopify', larghezza: 2560, altezza: 1415, sulloSchermo: true }];
+  // nessuna preferenza per quella sullo schermo: la finestra giusta può essere quella a tutto schermo
+  assert.throws(() => m.scegliFinestra(due, { app: 'Google Chrome', titolo: 'negozio' }), /2 finestre.*--id.*9, 10/s);
+  assert.equal(m.scegliFinestra(due, { app: 'Google Chrome', id: 9 }).id, 9);
+  assert.throws(() => m.scegliFinestra(due, { app: 'Google Chrome', id: 99 }), /nessuna finestra.*id 99/);
+  assert.equal(m.leggiArgomenti(['v', '--id', '9', '--file', 'a.png']).id, 9);
+  assert.throws(() => m.leggiArgomenti(['v', '--id', 'nove', '--file', 'a.png']), /--id vuole il numero/);
 });
 
 test('scala: pixel della PNG diviso punti della finestra; avviso «schermo non Retina» se non è 2x', () => {
@@ -145,4 +157,22 @@ test('controlla-testo: testo pulito → «Nessun dato personale trovato», codic
   assert.equal(f.status, 2, f.testo);
   assert.match(f.stdout, /^DA CONTROLLARE: email/m);
   fs.rmSync(path.dirname(file), { recursive: true, force: true });
+});
+
+test('controlla-testo --immagine: legge il testo dalla schermata (app in un riquadro che get_page_text non vede) e trova i dati', { skip: process.platform === 'darwin' ? false : 'solo Mac', timeout: 240_000 }, (t) => {
+  const prova = spawnSync('swift', ['--version'], { encoding: 'utf8' });
+  if (prova.error || prova.status !== 0) return t.skip('swift non disponibile (strumenti da riga di comando di Xcode)');
+  // pagina-con-dati.png: riquadro con email e telefono inventati (mario.rossi@esempio.it, 347 123 4567)
+  const r = controlla('', '--immagine', path.join(import.meta.dirname, 'dati', 'pagina-con-dati.png'));
+  assert.equal(r.status, 2, r.testo);
+  assert.match(r.stdout, /^DA CONTROLLARE: email/m);
+  assert.match(r.stdout, /^DA CONTROLLARE: telefono/m);
+  assert.ok(!r.stdout.includes('mario.rossi@esempio.it'));
+});
+
+test('controlla-testo --immagine: senza file o con un file che non c\'è → ERRORE, codice 1', () => {
+  assert.equal(controlla('', '--immagine').status, 1);
+  const r = controlla('', '--immagine', 'non-esiste.png');
+  assert.equal(r.status, 1, r.testo);
+  assert.match(r.stderr, /^ERRORE: /m);
 });

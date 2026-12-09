@@ -2,8 +2,10 @@
 // Cattura di una finestra del Mac per il modo «browser dell'utente» (references/cattura.md, §6): app dietro un login di
 // terzi (Shopify, Google…) che rifiuta i browser automatici. La finestra è il Chrome vero dell'utente, già collegato.
 // Uso:
-//   node strumenti/finestra.mjs <nome> --titolo "<parte del titolo della scheda>" --file <nome-file.png> [--app "Google Chrome"]
-//   node strumenti/finestra.mjs --elenco [--app "Google Chrome"]     finestre aperte di quell'app (id, titolo, misure)
+//   node strumenti/finestra.mjs <nome> --titolo "<parte fissa del titolo, per esempio il nome del negozio>" --file <nome-file.png> [--app "Google Chrome"]
+//   node strumenti/finestra.mjs <nome> --id <numero dall'elenco> --file <nome-file.png>     se due finestre hanno titoli simili
+//   node strumenti/finestra.mjs --elenco [--app "Google Chrome"]     finestre di quell'app (id, titolo, misure), anche
+//                                                                     quelle a tutto schermo in un altro Spazio
 // Trova la finestra con uno script Swift (CGWindowListCopyWindowInfo: app = proprietario, titolo = nome della
 // finestra, cioè il titolo della scheda), la scatta con `screencapture -x -o -l <id>` (senza suono, senza ombra,
 // anche se Chrome non è davanti) in video/<nome>/out/grezze/<file>, stampa le misure in pixel e la scala.
@@ -23,12 +25,16 @@ import { NOME, RADICE, esci } from './_comune.mjs';
 const APP_PREDEFINITA = 'Google Chrome';
 const FILE_VALIDO = /^[A-Za-z0-9][A-Za-z0-9._-]*\.png$/;
 
-// Swift: una riga JSON per finestra visibile sullo schermo. Le misure sono in punti (kCGWindowBounds).
+// Swift: una riga JSON per finestra normale (livello 0) dell'utente. Le misure sono in punti (kCGWindowBounds).
+// Non solo quelle «sullo schermo»: una finestra di Chrome a tutto schermo sta in un suo Spazio di macOS e per
+// CoreGraphics non è sullo schermo quando si guarda un altro Spazio o un altro monitor, ma screencapture -l la scatta
+// lo stesso. Il campo sulloSchermo si mostra solo in --elenco.
 const SWIFT = `import CoreGraphics
 import Foundation
-let opzioni = CGWindowListOption(arrayLiteral: .optionOnScreenOnly, .excludeDesktopElements)
+let opzioni = CGWindowListOption(arrayLiteral: .optionAll, .excludeDesktopElements)
 let elenco = CGWindowListCopyWindowInfo(opzioni, kCGNullWindowID) as? [[String: Any]] ?? []
 for w in elenco {
+  if (w[kCGWindowLayer as String] as? Int ?? 0) != 0 { continue }
   let b = w[kCGWindowBounds as String] as? [String: Any] ?? [:]
   let voce: [String: Any] = [
     "id": w[kCGWindowNumber as String] as? Int ?? 0,
@@ -36,6 +42,7 @@ for w in elenco {
     "titolo": w[kCGWindowName as String] as? String ?? "",
     "larghezza": (b["Width"] as? NSNumber)?.doubleValue ?? 0,
     "altezza": (b["Height"] as? NSNumber)?.doubleValue ?? 0,
+    "sulloSchermo": w[kCGWindowIsOnscreen as String] as? Bool ?? false,
   ]
   if let dati = try? JSONSerialization.data(withJSONObject: voce), let riga = String(data: dati, encoding: .utf8) { print(riga) }
 }
@@ -46,7 +53,7 @@ export class ErroreFinestra extends Error {}
 // ───────────── parti pure (provate nei test) ─────────────
 
 export function leggiArgomenti(argv) {
-  const r = { nome: undefined, titolo: undefined, file: undefined, app: APP_PREDEFINITA, elenco: false };
+  const r = { nome: undefined, titolo: undefined, id: undefined, file: undefined, app: APP_PREDEFINITA, elenco: false };
   const valore = (i, opzione) => {
     const v = argv[i + 1];
     if (v === undefined || v.startsWith('--')) throw new ErroreFinestra(`manca il valore di ${opzione}`);
@@ -57,6 +64,11 @@ export function leggiArgomenti(argv) {
     if (a === '--elenco') r.elenco = true;
     else if (a === '--titolo') r.titolo = valore(i++, a);
     else if (a === '--file') r.file = valore(i++, a);
+    else if (a === '--id') {
+      const v = valore(i++, a);
+      if (!/^\d+$/.test(v)) throw new ErroreFinestra(`--id vuole il numero della finestra (node strumenti/finestra.mjs --elenco), non «${v}»`);
+      r.id = Number(v);
+    }
     else if (a === '--app') r.app = valore(i++, a);
     else if (a.startsWith('--')) throw new ErroreFinestra(`opzione sconosciuta: ${a}`);
     else if (r.nome === undefined) r.nome = a;
@@ -64,13 +76,13 @@ export function leggiArgomenti(argv) {
   }
   if (r.elenco) return r;
   if (!r.nome || !NOME.test(r.nome)) throw new ErroreFinestra(`nome del video non valido: "${r.nome ?? ''}" (solo minuscole, numeri e trattini)`);
-  if (!r.titolo) throw new ErroreFinestra('manca --titolo "<parte del titolo della scheda>"');
+  if (!r.titolo && r.id === undefined) throw new ErroreFinestra('manca --titolo "<parte del titolo della scheda>" (oppure --id <numero> dall\'elenco)');
   if (!r.file) throw new ErroreFinestra('manca --file <nome-file.png>');
   if (!FILE_VALIDO.test(r.file)) throw new ErroreFinestra(`nome di file non valido: ${r.file} (lettere, numeri, . _ -, estensione .png, nessuna cartella)`);
   return r;
 }
 
-// Uscita dello script Swift → [{ id, app, titolo, larghezza, altezza }]; le righe che non sono JSON si saltano.
+// Uscita dello script Swift → [{ id, app, titolo, larghezza, altezza, sulloSchermo }]; le righe che non sono JSON si saltano.
 export function leggiFinestre(uscita) {
   const finestre = [];
   for (const riga of uscita.split('\n')) {
@@ -78,7 +90,7 @@ export function leggiFinestre(uscita) {
     if (!t.startsWith('{')) continue;
     try {
       const w = JSON.parse(t);
-      if (Number.isInteger(w.id)) finestre.push({ id: w.id, app: String(w.app ?? ''), titolo: String(w.titolo ?? ''), larghezza: Number(w.larghezza) || 0, altezza: Number(w.altezza) || 0 });
+      if (Number.isInteger(w.id)) finestre.push({ id: w.id, app: String(w.app ?? ''), titolo: String(w.titolo ?? ''), larghezza: Number(w.larghezza) || 0, altezza: Number(w.altezza) || 0, sulloSchermo: w.sulloSchermo === true });
     } catch {
       // riga rotta: si salta
     }
@@ -86,15 +98,23 @@ export function leggiFinestre(uscita) {
   return finestre;
 }
 
-// Una sola finestra dell'app con il titolo che contiene `titolo` (senza badare alle maiuscole).
-export function scegliFinestra(finestre, { app, titolo }) {
+// Una sola finestra dell'app con il titolo che contiene `titolo` (senza badare alle maiuscole), oppure quella con
+// l'id dato (--id, dall'elenco). Il titolo è quello della scheda e cambia con la pagina
+// («… · Suggestio · Shopify» → «… · Statistiche · Shopify»): conviene cercare una parte fissa, come il nome del
+// negozio; se due finestre dello stesso negozio sono aperte, si usa --id.
+export function scegliFinestra(finestre, { app, titolo, id }) {
+  if (id !== undefined) {
+    const w = finestre.find((f) => f.id === id && f.app === app);
+    if (!w) throw new ErroreFinestra(`nessuna finestra di ${app} con id ${id} (node strumenti/finestra.mjs --elenco)`);
+    return w;
+  }
   const cercato = titolo.toLowerCase();
   const trovate = finestre.filter((w) => w.app === app && w.titolo.toLowerCase().includes(cercato));
   if (trovate.length === 0) {
-    throw new ErroreFinestra(`nessuna finestra di ${app} con «${titolo}» nel titolo: controlla il titolo della scheda (node strumenti/finestra.mjs --elenco) e che la finestra sia visibile sullo schermo`);
+    throw new ErroreFinestra(`nessuna finestra di ${app} con «${titolo}» nel titolo: controlla il titolo della scheda (node strumenti/finestra.mjs --elenco): cambia con la pagina, cerca una parte fissa come il nome del negozio`);
   }
   if (trovate.length > 1) {
-    throw new ErroreFinestra(`${trovate.length} finestre di ${app} con «${titolo}» nel titolo (${trovate.map((w) => `«${w.titolo}»`).join(', ')}): usa una parte del titolo più precisa`);
+    throw new ErroreFinestra(`${trovate.length} finestre di ${app} con «${titolo}» nel titolo (${trovate.map((w) => `«${w.titolo}»`).join(', ')}): usa una parte del titolo più precisa, oppure --id <numero> dall'elenco (${trovate.map((w) => w.id).join(', ')})`);
   }
   return trovate[0];
 }
@@ -129,10 +149,10 @@ function finestreDelMac() {
   }
 }
 
-export function scattaFinestra({ cartella = RADICE, nome, titolo, file, app = APP_PREDEFINITA, log = console.log }) {
+export function scattaFinestra({ cartella = RADICE, nome, titolo, id, file, app = APP_PREDEFINITA, log = console.log }) {
   const dirVideo = path.join(cartella, 'video', nome);
   if (!fs.existsSync(dirVideo)) throw new ErroreFinestra(`il video ${nome} non esiste: crealo con nuovo-video.mjs ${nome}`);
-  const finestra = scegliFinestra(finestreDelMac(), { app, titolo });
+  const finestra = scegliFinestra(finestreDelMac(), { app, titolo, id });
   const uscita = percorsoGrezza(cartella, nome, file);
   fs.mkdirSync(path.dirname(uscita), { recursive: true });
   const provvisorio = `${uscita}.parziale.png`;
@@ -169,8 +189,10 @@ if (lanciato()) {
     const a = leggiArgomenti(process.argv.slice(2));
     if (a.elenco) {
       const finestre = finestreDelMac().filter((w) => w.app === a.app);
-      if (!finestre.length) console.log(`Nessuna finestra visibile di ${a.app}.`);
-      for (const w of finestre) console.log(`${w.id}\t${w.larghezza}×${w.altezza} punti\t${w.titolo || '(titolo non leggibile: manca il permesso «Registrazione schermo»?)'}`);
+      const conTitolo = finestre.filter((w) => w.titolo);
+      if (!finestre.length) console.log(`Nessuna finestra di ${a.app}.`);
+      else if (!conTitolo.length) console.log(`Nessun titolo leggibile fra le finestre di ${a.app}: manca il permesso «Registrazione schermo»?`);
+      for (const w of conTitolo) console.log(`${w.id}\t${w.larghezza}×${w.altezza} punti\t${w.sulloSchermo ? '' : '(in un altro Spazio o ridotta) '}${w.titolo}`);
     } else {
       scattaFinestra(a);
     }

@@ -10,7 +10,10 @@ import { cartellaSuoni, elencoSuoni, percorsoSuono, scaricaSuoni } from 'os-engi
 import { FPS, RADICE, TRACCIA, durataAudio, ffmpeg } from './_comune.mjs';
 
 // Volumi (0–1) del mix e attenuazione della musica sotto la voce. Valori di partenza, da tarare ascoltando.
-export const VOLUMI = { musica: 0.5, effetto: 1, limite: 0.95 };
+// limite: tetto del limitatore finale, 0,89 ≈ −1 dBFS. Con 0,95 (−0,45 dB) la codifica AAC del video faceva
+// risalire i picchi sopra 0 dB (+1,0 dB misurati sull'audio decodificato in virgola mobile nella prova di
+// Suggestio del 09/12/2026); 1 dB di margine è quello abituale per la codifica con perdita.
+export const VOLUMI = { musica: 0.5, effetto: 1, limite: 0.89 };
 export const SOTTO_VOCE_DB = -12; // la musica scende di 12 dB dove c'è la voce
 const RAMPA = 0.15; // secondi per scendere e risalire intorno alle frasi
 const USCITA_MUSICA = 1; // dissolvenza della musica alla sua fine (secondi)

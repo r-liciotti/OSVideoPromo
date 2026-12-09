@@ -38,6 +38,9 @@ Fuori da questo repository, nel motore **os-engine** (che qui non si modifica):
 
 - **Filtri su contenuti 3D**: un `filter` (anche `blur()` o un filtro SVG) su un contenitore con trasformazioni 3D
   rende il fotogramma vuoto (provato con tilt-reveal, crash-zoom e row-embed). La skill dice di non usarli.
+- **Demo con filtri dentro il 3D**: `spotlight-hero-card` usa `filter: blur()`, `drop-shadow` e `feGaussianBlur`
+  su contenuti trasformati; va adattata a mano (lo dice `references/pipeline.md`, fase 2).
+- **`sound-design.md` cita `sfx/text/keyboard`**, che non è nel catalogo dei suoni (la pipeline indica i sostituti).
 - **Login dalla finestra di Chrome rifiutato da Shopify e Google**: rifiutano sia Chrome for Testing di
   `cattura.mjs --login` sia il Chrome degli strumenti di sviluppo. Ripiego: il modo «browser dell'utente» (solo
   Mac, `references/cattura.md` §6).

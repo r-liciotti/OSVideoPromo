@@ -176,7 +176,11 @@ storyboard completo.
    `quando usarla`, `durata`, `energia`): secondo uso, energia, durata consigliata, limiti e stati di pagina
    richiesti, per ogni funzione si sceglie una scheda principale e una di riserva. Claude decide e annota il perché.
 3. Si leggono per intero le schede scelte e, dalla loro «Implementazione di riferimento», il codice esatto della
-   demo (`node_modules/os-engine/catalogo/demos/…`). Se nessuna scheda va bene si può scrivere da zero, ma nella
+   demo (`node_modules/os-engine/catalogo/demos/…`). **Prima di confermare una scheda si confrontano le sue «Insidie
+   note» con i materiali che ci sono**: una scheda che chiede, per esempio, tre ritagli della stessa immagine non si
+   sceglie per quattro schermate diverse (prova di Suggestio: `beat-cut-moves` scelta contro la sua insidia). Se il
+   codice della demo usa `filter`, `blur()` o filtri SVG dentro contenuti 3D, va adattato (regola vincolante 6):
+   succede già nel catalogo, per esempio in `spotlight-hero-card` (bagliori e colonna di luce). Se nessuna scheda va bene si può scrivere da zero, ma nella
    specifica si dicono l'estensione del nuovo lavoro e il rischio di verifica.
 
 4. **Ogni promessa si dimostra.** La tabella funzioni-inquadrature ha una colonna «come lo dimostra il video»:
@@ -225,7 +229,8 @@ Come si scrive la timeline nel codice:
   fonte dei tempi; con la musica i suoi `from` sono `beatF(n)`, con i battiti di `video/<nome>/audio/ritmo.json`
   (`bpm`, `fase` in secondi, `battiti` in secondi): `beatF = (n) => Math.round((fase + n * 60 / bpm) * 30)`; gli
   accenti rari si agganciano ai colpi veri di `colpi`. La conversione in fotogrammi si fa solo qui, alla fine. La
-  somma delle durate va in `piano.json` come `durataFrame`;
+  prima inquadratura parte sempre da 0 (con `fase` > 0, `beatF(0)` non vale 0: il primo battito cade qualche
+  fotogramma dopo l'inizio). La somma delle durate va in `piano.json` come `durataFrame`;
 - **con la voce**: i tempi li decide la voce (fase 3V): ogni scena è una `ScenaVoce` e i movimenti si agganciano alle
   parole con `w('parola')` (`references/voce.md`).
 
@@ -327,7 +332,9 @@ finita: i controlli cominciano qui, non alla fine.
    vuol dire buttare via la taratura: la resa è di un gradino peggiore.
 2. **`PageCam` è la base di ogni inquadratura di una pagina vera**: texture della pagina intera + camera 2.5D a
    fotogrammi chiave + elementi sopra nello spazio della pagina; i figli si posizionano in px CSS della pagina, nello
-   stesso sistema di `live-layout.json`.
+   stesso sistema di `live-layout.json`. Per le schermate che non escono da `cattura.mjs` (modo «browser
+   dell'utente», ritagliate) si passa `pageW` = larghezza della PNG / 2, e `bg` con il colore di fondo del prodotto
+   (da `stile.ts`) al posto della carta chiara predefinita. `blur` e `saturate` di `PageCam` valgono solo senza 3D.
 3. **Fotogrammi di controllo (l'azione più frequente)**: per ogni inquadratura il piano fissa 2 fotogrammi di
    controllo; finita l'inquadratura, `node strumenti/fotogrammi.mjs <nome> --frame <N> <M> --singoli --tag <versione>`
    (con la voce, anche il foglio della scena: `node strumenti/fotogrammi.mjs <nome> --scene S03`), e si guarda a occhio composizione, sbavature, nitidezza del testo prima di
@@ -434,6 +441,8 @@ e immagine è un controllo obbligatorio.
    SHA-256 per ciascuno) e da `suoni-extra.json`. Gli effetti sono divisi per categoria (`sfx/<categoria>/<nome>`):
    prima si sceglie la categoria dall'azione (camera → transition, atterraggio → impact, scrittura → text, pagina →
    paper, luce → light…), poi il timbro nella categoria. Lo «sparkle» del vocabolario sta nella categoria `light`.
+   `sound-design.md` cita `keyboard.mp3` (`sfx/text/keyboard`), che nel catalogo non c'è: per la digitazione si usano
+   `sfx/text/typewriter-digital` o `sfx/text/write-fast`.
 2. **Musica**: scelta dall'utente → l'analisi del ritmo è già fatta nella fase 0, qui si mescola soltanto. Non
    scelta → per un promo di prodotto un'elettronica con cassa e ritmo forti (tipo tech-house: `bgm/…` del catalogo),
    scelta per il carattere di «tipico video di prodotto», non perché «è bella»; i brani candidati si provano sotto il

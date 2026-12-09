@@ -170,25 +170,39 @@ uno schermo ad alta risoluzione), con il controllo dei dati personali del punto 
    la scatta con `screencapture -x -o -l <id>` in `video/<nome>/out/grezze/` (fuori da `public/`, che entra nel
    video: le grezze hanno i dati veri), stampa le misure e avvisa
    «schermo non Retina» se la scala non è 2x. Su un MacBook 1792×1120 la finestra intera esce a 3584×2240 anche se
-   Chrome non è davanti. `node strumenti/finestra.mjs --elenco` mostra le finestre di Chrome con i loro titoli. Il
-   terminale deve avere il permesso «Registrazione schermo» (senza, i titoli sono vuoti).
+   Chrome non è davanti, e anche a tutto schermo (in un suo Spazio di macOS). `node strumenti/finestra.mjs --elenco`
+   mostra le finestre di Chrome con id e titolo. Il terminale deve avere il permesso «Registrazione schermo» (senza,
+   i titoli sono vuoti). **Il titolo della scheda cambia con la pagina** («Negozio · Suggestio · Shopify» →
+   «Negozio · Personalizzazione · Shopify»): per `--titolo` si usa una parte fissa, come il nome del negozio. Se due
+   finestre la contengono (lo stesso negozio aperto in un'altra finestra), lo strumento si ferma e le elenca: si
+   scatta con `--id <numero>` preso dall'elenco al posto di `--titolo`.
 4. **Controllo dei dati personali, obbligatorio prima di ogni scatto.** Qui le schermate non passano da
    `cattura.mjs`, che cerca da sola i dati personali: lo si fa a mano, ogni volta. Si legge il testo della pagina
    con Claude in Chrome (`get_page_text`) e lo si passa, senza salvarlo in un file, a
    `node strumenti/controlla-testo.mjs <<'FINE_TESTO'` … `FINE_TESTO` (stesse ricerche di `cattura.mjs`: email,
    telefoni, IBAN, codici fiscali). Con «Nessun dato personale trovato.» si scatta; con righe «DA CONTROLLARE: …»
    (codice 2) si cambia pagina o stato, oppure si toglie quella zona con il ritaglio o il mascheramento del punto 8.
+   **Se `get_page_text` non vede la pagina** («No text content found»: succede con le app incorporate nell'admin di
+   Shopify, che stanno in un riquadro di un altro dominio), si scatta e si controlla la schermata grezza appena fatta
+   con `node strumenti/controlla-testo.mjs --immagine video/<nome>/out/grezze/<file>.png` (riconoscimento del testo
+   di macOS, sul computer): stesse ricerche, stessa uscita; con «DA CONTROLLARE» la zona si toglie con il ritaglio o
+   il mascheramento.
    L'esito di ogni pagina (pulita, oppure cosa è stato trovato e come è stato tolto) si annota in `spec.md`.
    Il controllo legge solo il testo: nomi di persone, indirizzi e immagini restano da guardare a occhio.
 5. **Mouse fuori dalla pagina** prima di ogni scatto: si porta il puntatore in una zona vuota (fuori dalla finestra
    o su un margine), altrimenti il cursore resta nella schermata.
+   Il puntatore di Claude in Chrome (una freccia arancione disegnata nella pagina) resta dove si è fermato: con
+   l'azione `hover` lo si porta su una zona che il ritaglio toglierà (per esempio la barra laterale di Shopify).
 6. **Una pagina, uno stato, uno scatto.** Si nomina il file con un numero e ciò che mostra davvero
    (`03-domande.png`). Prima di scrivere le didascalie si guarda ogni schermata: un nome può essere sbagliato (una
    cattura chiamata «Retrò» mostrava il template Bold).
 7. **Pulizia degli elementi dell'estensione.** Ogni schermata porta:
    - il **bordo arancione** intorno alla pagina, con un alone che entra di circa 85 px CSS;
    - il riquadro **«Claude sta lavorando qui»** in alto al centro;
-   - la barra **«"Claude" ha iniziato il debug del browser»** sotto la barra degli indirizzi.
+   - la barra **«"Claude" ha iniziato il debug del browser»** sotto la barra degli indirizzi (con la finestra a tutto
+     schermo, in alto). Compare al primo comando che usa il debug, spesso **dopo** il primo scatto, e sposta in basso
+     tutta la pagina: prima di ritagliare si controlla che ci sia (o non ci sia) in tutte le schermate, e quelle
+     diverse si rifanno, così il ritaglio resta uno solo.
 
    Si tolgono con **un ritaglio uguale per tutte le schermate** (per esempio x 220-1720, y 120-1020 in px CSS, cioè
    il doppio in pixel), che toglie anche le barre di Shopify e il titolo della finestra; oppure si copre la zona con

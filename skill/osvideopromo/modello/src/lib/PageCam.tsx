@@ -40,7 +40,13 @@ export const PageCam: React.FC<{
   // useCurrentFrame), il genitore può passare il fotogramma assoluto della composizione, così le
   // chiavi della camera mantengono i riferimenti assoluti.
   frame?: number;
-}> = ({ src, pageH, keys, children, blur = 0, saturate = 1, ease = Easing.bezier(0.33, 0, 0.15, 1), dof, frame: frameProp }) => {
+  // Larghezza della pagina in px CSS (predefinita 1920, come cattura.mjs). Le schermate del modo «browser
+  // dell'utente» sono più strette (per esempio 1545 dopo il ritaglio): si passa la loro larghezza CSS
+  // (larghezza della PNG / 2), così texture e coordinate restano 1 px CSS = 1 unità.
+  pageW?: number;
+  // Colore del fondo fuori dalla pagina (predefinito carta chiara): si usa un colore del prodotto (stile.ts).
+  bg?: string;
+}> = ({ src, pageH, keys, children, blur = 0, saturate = 1, ease = Easing.bezier(0.33, 0, 0.15, 1), dof, frame: frameProp, pageW = 1920, bg = '#faf7f2' }) => {
   const ownFrame = useCurrentFrame();
   const frame = frameProp ?? ownFrame;
   // trova il tratto tra due chiavi
@@ -55,25 +61,27 @@ export const PageCam: React.FC<{
   const cy = lerp(a.cy, b.cy, t);
   const zoom = lerp(a.zoom, b.zoom, t);
 
-  const filters: string[] = [];
-  if (blur > 0) filters.push(`blur(${blur}px)`);
-  if (saturate !== 1) filters.push(`saturate(${saturate})`);
-
   // Qualche chiave chiede il 3D? Se no, si resta con il markup piatto originale.
   const has3D = keys.some((k) => k.rotX !== undefined || k.rotY !== undefined || k.rotZ !== undefined || k.persp !== undefined);
 
+  // blur e saturate valgono solo nel modo piatto: in os-engine un `filter` su un contenitore con
+  // trasformazioni 3D rende il fotogramma vuoto (SKILL.md, regola vincolante 6), quindi nel 3D si ignorano.
+  const filters: string[] = [];
+  if (!has3D && blur > 0) filters.push(`blur(${blur}px)`);
+  if (!has3D && saturate !== 1) filters.push(`saturate(${saturate})`);
+
   if (!has3D) {
     return (
-      <AbsoluteFill style={{ overflow: 'hidden', backgroundColor: '#faf7f2' }}>
+      <AbsoluteFill style={{ overflow: 'hidden', backgroundColor: bg }}>
         <div
           style={{
-            position: 'absolute', width: 1920, height: pageH,
+            position: 'absolute', width: pageW, height: pageH,
             transform: `translate(${960 - cx * zoom}px, ${540 - cy * zoom}px) scale(${zoom})`,
             transformOrigin: '0 0',
             filter: filters.length ? filters.join(' ') : undefined,
           }}
         >
-          <Img src={staticFile(src)} style={{ position: 'absolute', width: 1920, height: pageH }} />
+          <Img src={staticFile(src)} style={{ position: 'absolute', width: pageW, height: pageH }} />
           {children}
         </div>
       </AbsoluteFill>
@@ -89,7 +97,7 @@ export const PageCam: React.FC<{
   const persp = lerp(a.persp ?? 1400, b.persp ?? 1400, t);
 
   return (
-    <AbsoluteFill style={{ overflow: 'hidden', backgroundColor: '#faf7f2' }}>
+    <AbsoluteFill style={{ overflow: 'hidden', backgroundColor: bg }}>
       <div
         style={{
           position: 'absolute', inset: 0,
@@ -98,7 +106,7 @@ export const PageCam: React.FC<{
         }}
       >
         {/* Zoom con la scala del layout: invece di scale(zoom) nella catena di trasformazioni (che fa
-            rasterizzare a Chromium lo strato composto 3D alla dimensione di layout di 1920 px e poi
+            rasterizzare a Chromium lo strato composto 3D alla dimensione di layout della pagina e poi
             lo ingrandisce con la GPU di `zoom`: tutto viene rimpicciolito prima dell'ingrandimento,
             e il testo risulta sfocato), l'ingrandimento si applica con la proprietà CSS `zoom`.
             `zoom` ingrandisce il riquadro di layout stesso, quindi pagina e texture delle schede si
@@ -116,7 +124,7 @@ export const PageCam: React.FC<{
             trasformazione a scala, ma rasterizzata alla scala del layout. */}
         <div
           style={{
-            position: 'absolute', width: 1920, height: pageH,
+            position: 'absolute', width: pageW, height: pageH,
             zoom,
             transform: `translate(${960 / zoom - cx}px, ${540 / zoom - cy}px) rotateY(${rotY}deg) rotateX(${rotX}deg) rotateZ(${rotZ}deg)`,
             transformOrigin: `${cx}px ${cy}px`,
@@ -124,7 +132,7 @@ export const PageCam: React.FC<{
             filter: filters.length ? filters.join(' ') : undefined,
           }}
         >
-          <Img src={staticFile(src)} style={{ position: 'absolute', width: 1920, height: pageH }} />
+          <Img src={staticFile(src)} style={{ position: 'absolute', width: pageW, height: pageH }} />
           {children}
         </div>
       </div>
