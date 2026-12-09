@@ -42,14 +42,15 @@ Fuori da questo repository, nel motore **os-engine** (che qui non si modifica):
   `cattura.mjs --login` sia il Chrome degli strumenti di sviluppo. Ripiego: il modo «browser dell'utente» (solo
   Mac, `references/cattura.md` §6).
 
-In questo repository, da decidere:
+In questo repository:
 
 - **Gli aggiornamenti arrivano solo con una versione nuova.** `claude plugin update` non fa nulla se `version` di
   `skill/.claude-plugin/plugin.json` non cambia, e `prepara.mjs` ricopia il modello nella cartella di lavoro solo se
   cambia `versione` di `skill/osvideopromo/skill.json`. A ogni rilascio si alzano tutte e due (devono essere uguali:
   lo controlla `npm test`).
-- **`prepara.mjs` non copia `galleria/media`**: le anteprime installate con il plugin (circa 300 MB) restano nella
-  cartella del plugin e la galleria della cartella di lavoro le riscarica. Decidere se il plugin le porta (e
-  `prepara.mjs` le copia) o no.
+- **Le anteprime della galleria non sono nel plugin** (scelta voluta): `galleria/media` è escluso da git. La prima
+  volta che si apre la galleria, `strumenti/galleria.mjs` scarica i video (circa 320 MB) dalla release
+  `gallery-media` di questo repository; `prepara.mjs` li conserva negli aggiornamenti. Serve internet alla prima
+  apertura; chi non usa la galleria non li scarica mai.
 
 Licenze: vedi `NOTICE` (codice e testi derivati da video-shotcraft, Apache 2.0: `LICENSE-video-shotcraft`).
