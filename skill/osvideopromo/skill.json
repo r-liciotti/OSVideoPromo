@@ -1,7 +1,7 @@
 {
-  "versione": "0.1.0-dev.7",
+  "versione": "0.1.0-dev.8",
   "motore": {
-    "versione": "0.4.2",
-    "url": "https://github.com/r-liciotti/os-engine/releases/download/v0.4.2/os-engine-0.4.2.tgz"
+    "versione": "0.5.0",
+    "url": "https://github.com/r-liciotti/os-engine/releases/download/v0.5.0/os-engine-0.5.0.tgz"
   }
 }
